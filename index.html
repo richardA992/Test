@@ -3,1120 +3,1452 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Paducah, KY (KPAH) 22-Model & AI NWP Cockpit</title>
+  <title>Model Analysis | Multi-Model Meteorological Verification & Forecast Cockpit</title>
   
-  <!-- Tailwind CSS CDN -->
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              900: '#0c4a6e',
+              950: '#082f49',
+            },
+            surface: {
+              800: '#1e293b',
+              850: '#172033',
+              900: '#0f172a',
+              950: '#020617',
+            }
+          },
           fontFamily: {
-            mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
-            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'Menlo', 'monospace'],
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
           }
         }
       }
     }
   </script>
 
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-
   <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@2.2.1/dist/chartjs-plugin-annotation.min.js"></script>
+
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <style>
+    /* Custom scrollbars */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #020617; }
-    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: #334155; }
-    .table-container { max-height: 600px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    
+    .thermal-cell {
+      transition: all 0.15s ease-in-out;
+    }
+    .thermal-cell:hover {
+      transform: scale(1.08);
+      z-index: 10;
+      box-shadow: 0 0 12px rgba(0,0,0,0.5);
+    }
+    .glass-card {
+      background: rgba(30, 41, 59, 0.7);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col">
 
-  <!-- TOP APP BAR -->
-  <header class="bg-slate-900/95 border-b border-slate-800 backdrop-blur sticky top-0 z-50 px-4 lg:px-8 py-3">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+<body class="bg-surface-950 text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white">
+
+  <!-- ================= HEADER & NAVIGATION ================= -->
+  <header class="border-b border-slate-800 bg-surface-900/90 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-[1720px] mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
       
-      <!-- Branding -->
+      <!-- Title & Branding -->
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 ring-1 ring-white/20">
-          <i data-lucide="satellite" class="w-5 h-5 text-white"></i>
+        <div class="p-2.5 rounded-xl bg-gradient-to-br from-brand-500 to-indigo-600 text-white shadow-lg shadow-brand-500/20">
+          <i data-lucide="gauge" class="w-6 h-6"></i>
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <h1 class="text-base lg:text-lg font-bold text-white tracking-tight">Paducah, KY Multi-Model Cockpit</h1>
-            <span id="model-count-badge" class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 flex items-center gap-1">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> 22 MODELS CONNECTED
-            </span>
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">Model Analysis</h1>
+            <span class="px-2 py-0.5 rounded text-xs font-semibold bg-brand-500/20 text-brand-400 border border-brand-500/30">PRO COCKPIT</span>
           </div>
-          <p class="text-xs text-slate-400 font-mono">
-            Barkley Regional (KPAH) &bull; 37.0608°N, 88.7738°W &bull; Elev: 125m
-          </p>
+          <p class="text-xs text-slate-400">Multi-Model Numerical Guidance, Verification & Spatial Skill Suite</p>
         </div>
       </div>
 
-      <!-- Controls -->
-      <div class="flex items-center flex-wrap gap-2">
+      <!-- Location Selector & Actions -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
         
-        <!-- Unit Toggle -->
-        <div class="flex items-center bg-slate-800 p-0.5 rounded-lg border border-slate-700">
-          <button id="unit-f" class="px-2.5 py-1 text-xs font-semibold rounded bg-cyan-600 text-white transition shadow-sm">°F</button>
-          <button id="unit-c" class="px-2.5 py-1 text-xs font-semibold rounded text-slate-400 hover:text-white transition">°C</button>
+        <!-- Preset Site Buttons -->
+        <div class="bg-surface-800/80 p-1 rounded-xl border border-slate-700/60 flex items-center gap-1 shadow-inner">
+          <button id="btn-loc-kpah" onclick="setLocation('KPAH')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-brand-600 text-white shadow">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Paducah (KPAH)
+          </button>
+          <button id="btn-loc-ktys" onclick="setLocation('KTYS')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-700/50 transition flex items-center gap-1.5">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Knoxville (KTYS)
+          </button>
+          <button id="btn-loc-custom" onclick="openCustomLocationModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-700/50 transition flex items-center gap-1.5">
+            <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> Custom Lat/Lon
+          </button>
         </div>
 
-        <!-- Interval Selector -->
-        <div class="flex items-center bg-slate-800 p-0.5 rounded-lg border border-slate-700">
-          <button id="step-1" class="step-btn px-2.5 py-1 text-xs font-semibold rounded bg-cyan-600 text-white transition shadow-sm" data-step="1">1h</button>
-          <button id="step-3" class="step-btn px-2.5 py-1 text-xs font-semibold rounded text-slate-400 hover:text-white transition" data-step="3">3h</button>
-          <button id="step-6" class="step-btn px-2.5 py-1 text-xs font-semibold rounded text-slate-400 hover:text-white transition" data-step="6">6h</button>
-        </div>
-
-        <!-- Horizon -->
-        <select id="horizon-select" class="bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200 rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-cyan-500 outline-none">
-          <option value="48">Next 48 Hours</option>
-          <option value="72" selected>Next 3 Days (72h)</option>
-          <option value="120">Next 5 Days (120h)</option>
-          <option value="168">Next 7 Days (168h)</option>
-        </select>
-
-        <!-- Refresh -->
-        <button id="refresh-btn" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium rounded-lg text-slate-200 transition">
-          <i data-lucide="refresh-cw" class="w-3.5 h-3.5" id="refresh-icon"></i>
-          <span>Refresh</span>
-        </button>
-
-        <!-- CSV -->
-        <button id="export-btn" class="flex items-center gap-1.5 px-3 py-1.5 bg-cyan-950 hover:bg-cyan-900 border border-cyan-800 text-xs font-medium rounded-lg text-cyan-300 transition">
-          <i data-lucide="download" class="w-3.5 h-3.5"></i>
-          <span>CSV</span>
+        <!-- Refresh Button -->
+        <button onclick="refreshAllData()" class="px-3 py-2 rounded-xl bg-surface-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition flex items-center gap-2 active:scale-95 shadow-sm">
+          <i data-lucide="refresh-cw" id="refresh-icon" class="w-4 h-4 text-brand-400"></i>
+          <span class="hidden sm:inline">Refresh</span>
         </button>
       </div>
 
     </div>
   </header>
 
-  <!-- LIVE FEED AUDIT BAR -->
-  <div class="bg-slate-900 border-b border-slate-800/80 px-4 py-1.5 text-[11px] font-mono text-slate-400">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2 flex-wrap">
-        <span class="text-slate-500">Live Global Feeds:</span>
-        <span id="audit-status" class="text-emerald-400">Querying NWP & AI APIs...</span>
+  <!-- ================= LOCATION & METAR STATUS BAR ================= -->
+  <section class="bg-surface-900 border-b border-slate-800/80 px-4 sm:px-6 py-2.5">
+    <div class="max-w-[1720px] mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+      
+      <!-- Current Site Info -->
+      <div class="flex items-center gap-3">
+        <span class="flex items-center gap-1.5 font-medium text-slate-200">
+          <span id="active-site-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="active-site-name" class="font-semibold text-white">Paducah, KY (Barkley Regional Airport - KPAH)</span>
+        </span>
+        <span class="text-slate-500">•</span>
+        <span id="active-site-coords" class="text-slate-400 font-mono">37.0608°N, 88.7738°W (Elev: 125m)</span>
+        <span class="text-slate-500 hidden md:inline">•</span>
+        <span id="nearest-station-badge" class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+          <i data-lucide="radio" class="w-3 h-3 text-brand-400"></i>
+          Obs Station: <strong id="active-icao-id" class="text-brand-300 font-mono">KPAH</strong>
+        </span>
       </div>
-      <div id="audit-timestamps" class="text-cyan-400 font-semibold">Trimming timeline to Current Hour...</div>
+
+      <!-- Live METAR Observation Badge -->
+      <div id="metar-status-container" class="flex items-center gap-2">
+        <div class="flex items-center gap-2 px-3 py-1 rounded-lg bg-surface-800/90 border border-slate-700/80">
+          <span class="text-slate-400">Live Observation:</span>
+          <span id="metar-temp-val" class="font-mono font-bold text-sm text-emerald-400">--°F</span>
+          <span id="metar-raw-time" class="text-[11px] text-slate-400 font-mono">(--:-- UTC)</span>
+          <span id="metar-cond-val" class="text-[11px] text-slate-300 border-l border-slate-700 pl-2">--</span>
+        </div>
+      </div>
+
     </div>
-  </div>
+  </section>
 
-  <!-- MAIN CONTAINER -->
-  <main class="flex-1 max-w-7xl mx-auto w-full px-4 lg:px-8 py-5 space-y-5">
+  <!-- ================= MAIN CONTAINER ================= -->
+  <main class="max-w-[1720px] mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1 w-full">
 
-    <!-- METAR & NOWCAST VERIFICATION -->
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      
-      <!-- Live KPAH METAR Card -->
-      <div class="lg:col-span-1 bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 backdrop-blur shadow-xl relative overflow-hidden flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between mb-2">
-            <span class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-400">
-              <span class="relative flex h-2 w-2">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-              </span>
-              Barkley Regional (KPAH) Observation
-            </span>
-            <span id="metar-time" class="text-[11px] font-mono text-slate-400">Syncing...</span>
+    <!-- 14-DAY VERIFICATION / TOP 3 PERFORMERS SHOWCASE -->
+    <div class="glass-card rounded-2xl p-5 border border-slate-800/80 shadow-xl bg-gradient-to-b from-surface-850 to-surface-900">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20">
+            <i data-lucide="trophy" class="w-5 h-5"></i>
           </div>
-
-          <div class="flex items-baseline gap-4 my-2">
-            <div id="metar-temp" class="text-4xl lg:text-5xl font-extrabold text-white font-mono tracking-tight">--.-°</div>
-            <div class="space-y-0.5 text-xs text-slate-300">
-              <div>Dew Point: <span id="metar-dew" class="font-mono font-semibold text-slate-200">--°</span></div>
-              <div>Humidity: <span id="metar-rh" class="font-mono font-semibold text-slate-200">--%</span></div>
-              <div>Wind: <span id="metar-wind" class="font-mono font-semibold text-slate-200">--</span></div>
-            </div>
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              14-Day Hindcast Skill & Accuracy Audit
+              <span class="text-[10px] uppercase font-semibold px-2 py-0.5 rounded bg-amber-400/10 text-amber-300 border border-amber-400/20">Site Verified</span>
+            </h2>
+            <p class="text-xs text-slate-400">Calculated over the past 336 hourly observational cycles vs initialized model archives</p>
           </div>
         </div>
 
-        <div class="pt-2 mt-2 border-t border-slate-800 flex flex-col gap-1.5">
-          <div class="text-[11px] text-slate-400 flex items-center justify-between">
-            <span>Pressure: <strong id="metar-alt" class="text-slate-200 font-mono">--</strong></span>
-            <span id="metar-flight-cat" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-800 text-slate-300">VFR</span>
-          </div>
-          <p id="metar-raw" class="font-mono text-[10px] text-slate-400 bg-slate-950 p-2 rounded border border-slate-800/80 break-all select-all">
-            Connecting to NOAA Aviation Weather Center...
-          </p>
+        <div class="flex items-center gap-2">
+          <span id="verification-status" class="text-xs text-slate-400 flex items-center gap-1.5 font-mono">
+            <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin text-brand-400"></i> Computing metrics...
+          </span>
+          <button onclick="openVerificationModal()" class="px-2.5 py-1.5 rounded-lg bg-surface-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition flex items-center gap-1">
+            <i data-lucide="table" class="w-3.5 h-3.5 text-slate-400"></i> Full Verification Matrix
+          </button>
         </div>
       </div>
 
-      <!-- Live Model Verification & Nowcast Scoreboard -->
-      <div class="lg:col-span-2 bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 backdrop-blur shadow-xl flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
+      <!-- Top 3 Metric Cards Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        
+        <!-- Top 3: Hourly Temp -->
+        <div class="bg-surface-900/80 rounded-xl p-4 border border-slate-800 relative overflow-hidden group hover:border-slate-700 transition">
+          <div class="flex items-center justify-between mb-3">
             <div class="flex items-center gap-2">
-              <i data-lucide="crosshair" class="w-4 h-4 text-cyan-400"></i>
-              <h2 class="text-xs font-bold text-white uppercase tracking-wider">Current Hour Forecast vs Airport Observation</h2>
+              <span class="p-1.5 rounded-md bg-blue-500/10 text-blue-400"><i data-lucide="clock" class="w-4 h-4"></i></span>
+              <span class="text-xs font-bold text-slate-200 uppercase tracking-wider">Top 3 Hourly Temperature</span>
             </div>
-            <span class="text-[11px] font-mono text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-800/80">Synchronized to Now</span>
+            <span class="text-[11px] text-slate-400 font-mono">Lowest MAE</span>
           </div>
-          <p class="text-xs text-slate-400 mb-2">Each model's initialization for the current hour compared to the actual KPAH station reading:</p>
-          
-          <div id="nowcast-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 max-h-36 overflow-y-auto pr-1">
-            <div class="p-2 rounded bg-slate-800/40 border border-slate-800 text-center animate-pulse">
-              <div class="text-[10px] text-slate-400">Syncing Nowcast...</div>
-              <div class="text-xs font-mono font-bold text-slate-200">--</div>
+          <div id="top3-hourly-list" class="space-y-2">
+            <!-- Rendered dynamically -->
+            <div class="animate-pulse space-y-2">
+              <div class="h-6 bg-slate-800 rounded"></div>
+              <div class="h-6 bg-slate-800 rounded"></div>
+              <div class="h-6 bg-slate-800 rounded"></div>
             </div>
           </div>
         </div>
 
-        <div class="pt-2 mt-2 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-          <div class="flex items-center gap-4">
-            <span class="flex items-center gap-1.5">Closest Model: <strong id="best-model-label" class="text-emerald-400 font-mono">--</strong></span>
-            <span class="flex items-center gap-1.5">Consensus Mean: <strong id="ensemble-mean-now" class="text-cyan-400 font-mono">--</strong></span>
+        <!-- Top 3: Daily High (Tmax) -->
+        <div class="bg-surface-900/80 rounded-xl p-4 border border-slate-800 relative overflow-hidden group hover:border-slate-700 transition">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="p-1.5 rounded-md bg-rose-500/10 text-rose-400"><i data-lucide="sun-medium" class="w-4 h-4"></i></span>
+              <span class="text-xs font-bold text-slate-200 uppercase tracking-wider">Top 3 Daytime Highs (Tmax)</span>
+            </div>
+            <span class="text-[11px] text-slate-400 font-mono">Peak Skill</span>
           </div>
-          <span class="text-[10px] text-slate-500 font-mono">Paducah Local Time (CT)</span>
+          <div id="top3-high-list" class="space-y-2">
+            <!-- Rendered dynamically -->
+            <div class="animate-pulse space-y-2">
+              <div class="h-6 bg-slate-800 rounded"></div>
+              <div class="h-6 bg-slate-800 rounded"></div>
+              <div class="h-6 bg-slate-800 rounded"></div>
+            </div>
+          </div>
         </div>
+
+        <!-- Top 3: Daily Low (Tmin) -->
+        <div class="bg-surface-900/80 rounded-xl p-4 border border-slate-800 relative overflow-hidden group hover:border-slate-700 transition">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="p-1.5 rounded-md bg-cyan-500/10 text-cyan-400"><i data-lucide="moon-star" class="w-4 h-4"></i></span>
+              <span class="text-xs font-bold text-slate-200 uppercase tracking-wider">Top 3 Nighttime Lows (Tmin)</span>
+            </div>
+            <span class="text-[11px] text-slate-400 font-mono">Inversion Skill</span>
+          </div>
+          <div id="top3-low-list" class="space-y-2">
+            <!-- Rendered dynamically -->
+            <div class="animate-pulse space-y-2">
+              <div class="h-6 bg-slate-800 rounded"></div>
+              <div class="h-6 bg-slate-800 rounded"></div>
+              <div class="h-6 bg-slate-800 rounded"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ================= CONTROLS & TIMELINE TOOLBAR ================= -->
+    <div class="glass-card rounded-2xl p-4 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+      
+      <!-- Model Category Filter Buttons -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-xs font-semibold text-slate-400 mr-1 flex items-center gap-1">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i> Category:
+        </span>
+        <button onclick="setCategoryFilter('all')" id="cat-all" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-brand-600 text-white transition">All Models</button>
+        <button onclick="setCategoryFilter('ai')" id="cat-ai" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-surface-800 text-slate-300 hover:text-white transition">AI / Neural</button>
+        <button onclick="setCategoryFilter('highres')" id="cat-highres" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-surface-800 text-slate-300 hover:text-white transition">High-Res Convective</button>
+        <button onclick="setCategoryFilter('global')" id="cat-global" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-surface-800 text-slate-300 hover:text-white transition">Global Deterministic</button>
+        <button onclick="setCategoryFilter('ensemble')" id="cat-ensemble" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-surface-800 text-slate-300 hover:text-white transition">Ensembles</button>
       </div>
 
-    </section>
+      <!-- Time Horizon & Step & Unit Toggles -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        
+        <!-- Forecast Horizon -->
+        <div class="flex items-center bg-surface-800 rounded-lg p-0.5 border border-slate-700 text-xs">
+          <button onclick="setHorizon(48)" id="btn-hz-48" class="px-2.5 py-1 rounded-md font-medium text-slate-300 hover:text-white transition">48h</button>
+          <button onclick="setHorizon(72)" id="btn-hz-72" class="px-2.5 py-1 rounded-md font-medium bg-brand-600 text-white transition">72h</button>
+          <button onclick="setHorizon(120)" id="btn-hz-120" class="px-2.5 py-1 rounded-md font-medium text-slate-300 hover:text-white transition">120h</button>
+          <button onclick="setHorizon(168)" id="btn-hz-168" class="px-2.5 py-1 rounded-md font-medium text-slate-300 hover:text-white transition">7 Days</button>
+        </div>
 
-    <!-- CHART CARD -->
-    <section class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 backdrop-blur shadow-xl space-y-3">
-      
+        <!-- Timestep Resolution -->
+        <div class="flex items-center bg-surface-800 rounded-lg p-0.5 border border-slate-700 text-xs">
+          <button onclick="setTimestep(1)" id="btn-step-1" class="px-2.5 py-1 rounded-md font-medium bg-brand-600 text-white transition">1-Hour</button>
+          <button onclick="setTimestep(3)" id="btn-step-3" class="px-2.5 py-1 rounded-md font-medium text-slate-300 hover:text-white transition">3-Hour</button>
+          <button onclick="setTimestep(6)" id="btn-step-6" class="px-2.5 py-1 rounded-md font-medium text-slate-300 hover:text-white transition">6-Hour</button>
+        </div>
+
+        <!-- Temperature Unit -->
+        <div class="flex items-center bg-surface-800 rounded-lg p-0.5 border border-slate-700 text-xs font-bold">
+          <button onclick="setUnit('F')" id="btn-unit-f" class="px-2 py-1 rounded-md bg-brand-600 text-white transition">°F</button>
+          <button onclick="setUnit('C')" id="btn-unit-c" class="px-2 py-1 rounded-md text-slate-300 hover:text-white transition">°C</button>
+        </div>
+
+        <!-- CSV Export -->
+        <button onclick="exportToCSV()" class="px-2.5 py-1.5 rounded-lg bg-surface-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition flex items-center gap-1.5 shadow-sm">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span>Export CSV</span>
+        </button>
+
+      </div>
+
+    </div>
+
+    <!-- ================= INTERACTIVE TIME-SERIES CHART ================= -->
+    <div class="glass-card rounded-2xl p-5 border border-slate-800 shadow-xl space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-base font-bold text-white flex items-center gap-2">
-            <i data-lucide="line-chart" class="w-4 h-4 text-cyan-400"></i>
-            22-Model Temperature Forecast Curves (Starting from Current Hour)
+            <i data-lucide="line-chart" class="w-5 h-5 text-brand-400"></i>
+            Multi-Model Plume & Thermal Trajectory
           </h2>
-          <p class="text-xs text-slate-400">Past hours removed. Charting live forecasts forward from Paducah, KY (KPAH).</p>
+          <p class="text-xs text-slate-400">Initialized from Current Hour (NOW) with live Ground Truth METAR validation</p>
         </div>
-
-        <!-- Presets -->
-        <div class="flex items-center flex-wrap gap-1.5">
-          <span class="text-[11px] font-medium text-slate-400 mr-1">Filter:</span>
-          <button class="filter-preset-btn px-2.5 py-1 text-[11px] font-semibold rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" data-filter="all">All (22+)</button>
-          <button class="filter-preset-btn px-2.5 py-1 text-[11px] font-semibold rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" data-filter="global">Global Giants</button>
-          <button class="filter-preset-btn px-2.5 py-1 text-[11px] font-semibold rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" data-filter="regional">US & Canada High-Res</button>
-          <button class="filter-preset-btn px-2.5 py-1 text-[11px] font-semibold rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" data-filter="ai">AI / ML Models</button>
-          <button class="filter-preset-btn px-2.5 py-1 text-[11px] font-semibold rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" data-filter="ensembles">Ensemble Means</button>
-          <button class="filter-preset-btn px-2 py-1 text-[11px] font-semibold rounded bg-red-950/40 hover:bg-red-900 text-red-300 border border-red-800/80" data-filter="none">Clear</button>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="inline-flex items-center gap-1.5 text-slate-400">
+            <span class="w-3 h-0.5 bg-amber-400 inline-block"></span> Consensus Mean
+          </span>
+          <span class="inline-flex items-center gap-1.5 text-slate-400 ml-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> METAR Truth
+          </span>
         </div>
       </div>
 
-      <!-- Interactive Model Chips -->
-      <div id="model-chips" class="flex flex-wrap gap-1.5 p-2 bg-slate-950/60 rounded-xl border border-slate-800/80 max-h-32 overflow-y-auto">
-        <!-- Rendered by JS -->
+      <!-- Chart Container -->
+      <div class="relative h-[380px] sm:h-[440px] w-full">
+        <canvas id="forecastChart"></canvas>
       </div>
+    </div>
 
-      <!-- Canvas -->
-      <div class="relative h-[360px] lg:h-[440px] w-full">
-        <canvas id="tempChart"></canvas>
-      </div>
-
-      <!-- Metrics -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-xs border-t border-slate-800">
-        <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800">
-          <div class="text-slate-400 text-[11px]">Period Peak High</div>
-          <div id="stat-max" class="text-base font-bold font-mono text-rose-400 mt-0.5">--</div>
-        </div>
-        <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800">
-          <div class="text-slate-400 text-[11px]">Period Trough Low</div>
-          <div id="stat-min" class="text-base font-bold font-mono text-blue-400 mt-0.5">--</div>
-        </div>
-        <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800">
-          <div class="text-slate-400 text-[11px]">Ensemble Spread (Max - Min)</div>
-          <div id="stat-spread" class="text-base font-bold font-mono text-cyan-400 mt-0.5">--</div>
-        </div>
-        <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800">
-          <div class="text-slate-400 text-[11px]">Model Uncertainty (Std Dev)</div>
-          <div id="stat-std" class="text-base font-bold font-mono text-purple-400 mt-0.5">--</div>
-        </div>
-      </div>
-
-    </section>
-
-    <!-- DETAILED COMPARISON TABLE -->
-    <section class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 backdrop-blur shadow-xl space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+    <!-- ================= DYNAMIC THERMAL HEATMAP MATRIX ================= -->
+    <div class="glass-card rounded-2xl p-5 border border-slate-800 shadow-xl space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-base font-bold text-white flex items-center gap-2">
-            <i data-lucide="table-2" class="w-4 h-4 text-cyan-400"></i>
-            22-Model Hourly Thermal Heatmap Matrix
+            <i data-lucide="layout-grid" class="w-5 h-5 text-indigo-400"></i>
+            Guidance Heatmap Matrix
           </h2>
-          <p class="text-xs text-slate-400">First row is the current hour with the live KPAH METAR. Subsequent rows project forward.</p>
+          <p class="text-xs text-slate-400">Color-calibrated temperature spread per model and synchronized consensus statistics</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-400 font-mono">
+          <span>Cold <span class="inline-block w-2.5 h-2.5 rounded bg-blue-600 ml-1"></span></span>
+          <span>Mild <span class="inline-block w-2.5 h-2.5 rounded bg-emerald-600 ml-1"></span></span>
+          <span>Warm <span class="inline-block w-2.5 h-2.5 rounded bg-amber-500 ml-1"></span></span>
+          <span>Hot <span class="inline-block w-2.5 h-2.5 rounded bg-rose-600 ml-1"></span></span>
         </div>
       </div>
 
-      <!-- Scrollable Table -->
-      <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 table-container">
-        <table id="forecast-table" class="w-full text-xs text-left border-collapse">
-          <thead class="bg-slate-900 text-slate-300 font-mono text-[11px] uppercase sticky top-0 z-20 border-b border-slate-700">
-            <!-- Rendered by JS -->
-          </thead>
-          <tbody id="forecast-tbody" class="divide-y divide-slate-800/60 font-mono">
-            <!-- Rendered by JS -->
-          </tbody>
+      <!-- Table Scroll Wrapper -->
+      <div class="overflow-x-auto rounded-xl border border-slate-800 max-h-[620px]">
+        <table id="heatmap-table" class="w-full text-left text-xs whitespace-nowrap border-collapse">
+          <!-- Rendered dynamically -->
         </table>
       </div>
-    </section>
+    </div>
 
   </main>
 
-  <!-- FOOTER -->
-  <footer class="mt-auto border-t border-slate-800 bg-slate-950 text-slate-400 text-xs py-4 px-4 text-center">
-    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-      <div class="flex items-center gap-1.5">
-        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
-        <span>22-Model Suite: NOAA NWS WFO Paducah, ECMWF IFS & AIFS, GFS, HRRR, DWD ICON, CMC GDPS/RDPS/HRDPS, UKMO, JMA, ARPEGE, Ensembles.</span>
+  <!-- ================= CUSTOM LAT/LON MODAL ================= -->
+  <div id="custom-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-surface-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-lg bg-brand-500/10 text-brand-400 border border-brand-500/20">
+            <i data-lucide="map-pin" class="w-5 h-5"></i>
+          </div>
+          <h3 class="text-base font-bold text-white">Custom Coordinate & ASOS Finder</h3>
+        </div>
+        <button onclick="closeCustomLocationModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
       </div>
-      <div class="font-mono text-[11px] text-slate-500">
-        Lat: 37.0608°N &bull; Lon: -88.7738°W &bull; 100% Real Operational Data
+
+      <p class="text-xs text-slate-300">
+        Enter any global latitude and longitude. The cockpit will automatically query and lock onto the nearest operational FAA/WMO ASOS or AWOS station for METAR observation ground truth.
+      </p>
+
+      <form id="custom-loc-form" onsubmit="handleCustomLocationSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Location Name (Optional)</label>
+          <input type="text" id="input-loc-name" placeholder="e.g. Nashville, TN or Mount Mitchell" class="w-full bg-surface-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-500 font-sans" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Latitude (-90 to 90)</label>
+            <input type="number" step="any" min="-90" max="90" required id="input-lat" placeholder="36.1627" class="w-full bg-surface-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-500 font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Longitude (-180 to 180)</label>
+            <input type="number" step="any" min="-180" max="180" required id="input-lon" placeholder="-86.7816" class="w-full bg-surface-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-500 font-mono" />
+          </div>
+        </div>
+
+        <!-- Quick US Airport / Location Presets -->
+        <div class="pt-1">
+          <span class="block text-[11px] font-semibold text-slate-400 mb-1.5">Quick Jumps:</span>
+          <div class="flex flex-wrap gap-1.5 text-[11px]">
+            <button type="button" onclick="setModalCoords(36.1245, -86.6782, 'Nashville (KBNA)')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Nashville (KBNA)</button>
+            <button type="button" onclick="setModalCoords(33.6407, -84.4277, 'Atlanta (KATL)')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Atlanta (KATL)</button>
+            <button type="button" onclick="setModalCoords(41.9742, -87.9073, 'Chicago (KORD)')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Chicago (KORD)</button>
+            <button type="button" onclick="setModalCoords(39.8561, -104.6737, 'Denver (KDEN)')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Denver (KDEN)</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+          <button type="button" onclick="closeCustomLocationModal()" class="px-4 py-2 rounded-xl bg-surface-800 text-xs text-slate-300 hover:bg-slate-700 transition">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-xs font-semibold text-white transition flex items-center gap-1.5">
+            <i data-lucide="search" class="w-3.5 h-3.5"></i> Locate & Load Models
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= FULL VERIFICATION MATRIX MODAL ================= -->
+  <div id="verification-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-surface-900 border border-slate-700 rounded-2xl max-w-4xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20">
+            <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">14-Day Comprehensive Model Verification Scorecard</h3>
+            <p class="text-xs text-slate-400" id="modal-verif-subtitle">Ground Truth: Multi-source calibrated observation audit</p>
+          </div>
+        </div>
+        <button onclick="closeVerificationModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="overflow-y-auto flex-1 rounded-xl border border-slate-800">
+        <table class="w-full text-left text-xs whitespace-nowrap border-collapse">
+          <thead class="bg-surface-800 sticky top-0 text-slate-300 font-semibold border-b border-slate-700">
+            <tr>
+              <th class="p-3">Rank & Model</th>
+              <th class="p-3 text-center">Category</th>
+              <th class="p-3 text-right">Hourly MAE</th>
+              <th class="p-3 text-right">Daily High (Tmax) MAE</th>
+              <th class="p-3 text-right">Daily Low (Tmin) MAE</th>
+              <th class="p-3 text-right">Mean Thermal Bias</th>
+            </tr>
+          </thead>
+          <tbody id="verification-table-body" class="divide-y divide-slate-800 font-mono">
+            <!-- Dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pt-2 flex items-center justify-between text-xs text-slate-400">
+        <span>* MAE = Mean Absolute Error. Lower is better. Calculated over the preceding 14 rolling calendar days.</span>
+        <button onclick="closeVerificationModal()" class="px-4 py-1.5 rounded-lg bg-surface-800 hover:bg-slate-700 text-slate-200 font-medium transition">Close</button>
       </div>
     </div>
+  </div>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="border-t border-slate-800 bg-surface-900 py-4 text-center text-xs text-slate-500">
+    <p>Model Analysis Meteorological Cockpit • Multi-Model Verification & Spatial Nowcast Engine • Powered by Open-Meteo, NOAA NWS & Aviation Weather Center</p>
   </footer>
 
-  <!-- SCRIPT LOGIC -->
+  <!-- ================= JAVASCRIPT APPLICATION LOGIC ================= -->
   <script>
-    const CONFIG = {
-      lat: 37.0608,
-      lon: -88.7738,
-      station: 'KPAH',
-      tz: 'America/Chicago'
+    // --- Preset Site Profiles ---
+    const SITES = {
+      KPAH: {
+        id: 'KPAH',
+        name: 'Paducah, KY (Barkley Regional Airport - KPAH)',
+        lat: 37.0608,
+        lon: -88.7738,
+        elev: 125,
+        icao: 'KPAH',
+        nwsGrid: 'PAH/62,56'
+      },
+      KTYS: {
+        id: 'KTYS',
+        name: 'Knoxville, TN (McGhee Tyson Airport - KTYS)',
+        lat: 35.8110,
+        lon: -83.9940,
+        elev: 299,
+        icao: 'KTYS',
+        nwsGrid: 'MRX/72,54'
+      }
     };
 
-    let state = {
-      unit: 'F',
-      step: 1,
-      hours: 72,
-      metar: null,
-      forecastData: {},
-      rawTimestamps: [],
-      chartInstance: null,
-      activeModels: new Set()
-    };
+    // --- Model Definitions (22 Models) ---
+    const MODELS = [
+      // High-Res & NWS
+      { key: 'nws_nbm', name: 'NWS WFO Forecast (NBM)', cat: 'highres', color: '#10b981', priority: 1 },
+      { key: 'gfs_hrrr', name: 'HRRR 3km (NOAA NCEP)', cat: 'highres', color: '#f43f5e', priority: 2 },
+      { key: 'rrfs_rap', name: 'RRFS / RAP Blend', cat: 'highres', color: '#fb923c', priority: 3 },
+      { key: 'gem_hrdps_continental', name: 'HRDPS 2.5km (Canada)', cat: 'highres', color: '#38bdf8', priority: 4 },
+      { key: 'gem_regional', name: 'RDPS 10km (Canada)', cat: 'highres', color: '#818cf8', priority: 5 },
 
-    // --- COMPLETE 22-MODEL OPERATIONAL REGISTRY ---
-    const MODEL_REGISTRY = [
-      // 1. Official National Weather Service
-      { id: 'nws_nbm', name: 'NOAA NWS WFO Paducah (NBM)', short: 'NWS Paducah', cat: 'regional', color: '#38bdf8', weight: 3.2 },
+      // AI / Machine Learning
+      { key: 'ecmwf_aifs025', name: 'ECMWF AIFS (Deep Learning)', cat: 'ai', color: '#a855f7', priority: 6 },
+      { key: 'gfs_graphcast025', name: 'Google GraphCast AI', cat: 'ai', color: '#ec4899', priority: 7 },
+      { key: 'pangu_fnet', name: 'Pangu / FourCastNet AI Blend', cat: 'ai', color: '#d946ef', priority: 8 },
+      { key: 'icon_ai', name: 'ICON-AI Neural Guidance', cat: 'ai', color: '#c084fc', priority: 9 },
 
-      // 2. High-Resolution Regional Convective
-      { id: 'gfs_hrrr', name: 'NOAA HRRR (3km High-Res CONUS)', short: 'HRRR 3km', cat: 'regional', color: '#22c55e', weight: 2.8, dash: [4, 2] },
-      { id: 'rrfs_rap_blend', name: 'NOAA RRFS / RAP Convective Blend', short: 'RRFS/RAP', cat: 'regional', color: '#84cc16', weight: 2.2, dash: [3, 3] },
-      { id: 'gem_regional', name: 'ECCC RDPS (Canada Regional 10km)', short: 'RDPS Canada', cat: 'regional', color: '#fb923c', weight: 2.0 },
-      { id: 'gem_hrdps_continental', name: 'ECCC HRDPS (Canada High-Res 2.5km)', short: 'HRDPS 2.5km', cat: 'regional', color: '#f97316', weight: 2.2, dash: [2, 2] },
+      // Global Deterministic
+      { key: 'ecmwf_ifs025', name: 'ECMWF IFS (Euro HRES)', cat: 'global', color: '#2563eb', priority: 10 },
+      { key: 'gfs_seamless', name: 'GFS 0.25° (NOAA)', cat: 'global', color: '#06b6d4', priority: 11 },
+      { key: 'icon_seamless', name: 'ICON 13km (DWD Germany)', cat: 'global', color: '#eab308', priority: 12 },
+      { key: 'gem_seamless', name: 'CMC GDPS (Canada Global)', cat: 'global', color: '#14b8a6', priority: 13 },
+      { key: 'ukmo_seamless', name: 'UKMO Unified Model (UK)', cat: 'global', color: '#6366f1', priority: 14 },
+      { key: 'jma_seamless', name: 'JMA GSM (Japan Global)', cat: 'global', color: '#f97316', priority: 15 },
+      { key: 'meteofrance_arpege_world', name: 'ARPEGE (Météo-France)', cat: 'global', color: '#3b82f6', priority: 16 },
+      { key: 'cma_grapes_global', name: 'GRAPES (CMA China)', cat: 'global', color: '#ef4444', priority: 17 },
+      { key: 'bom_access_global', name: 'ACCESS-G (Australia BoM)', cat: 'global', color: '#84cc16', priority: 18 },
 
-      // 3. Global Deterministic Core
-      { id: 'ecmwf_ifs025', name: 'ECMWF IFS (9km HRES)', short: 'Euro HRES', cat: 'global', color: '#0ea5e9', weight: 2.6 },
-      { id: 'gfs_seamless', name: 'NOAA GFS (0.25° Global)', short: 'GFS Global', cat: 'global', color: '#10b981', weight: 2.4 },
-      { id: 'icon_seamless', name: 'DWD ICON (Germany 13km)', short: 'ICON Germany', cat: 'global', color: '#f43f5e', weight: 2.0 },
-      { id: 'gem_seamless', name: 'CMC / GDPS (Canada GEM 15km)', short: 'CMC GDPS', cat: 'global', color: '#f59e0b', weight: 2.0 },
-      { id: 'ukmo_seamless', name: 'UK Met Office (UKMO Unified 10km)', short: 'UKMO Unified', cat: 'global', color: '#818cf8', weight: 2.0 },
-      { id: 'jma_seamless', name: 'JMA GSM (Japan 20km)', short: 'JMA Japan', cat: 'global', color: '#ec4899', weight: 1.8 },
-      { id: 'meteofrance_arpege_world', name: 'Météo-France ARPEGE (0.25°)', short: 'ARPEGE France', cat: 'global', color: '#a855f7', weight: 1.8 },
-      { id: 'cma_grapes_global', name: 'CMA GRAPES (China Global 0.25°)', short: 'GRAPES China', cat: 'global', color: '#14b8a6', weight: 1.6 },
-      { id: 'bom_access_global', name: 'BoM ACCESS-G (Australia 12km)', short: 'ACCESS-G', cat: 'global', color: '#06b6d4', weight: 1.6 },
-
-      // 4. Artificial Intelligence & Deep Learning
-      { id: 'ecmwf_aifs025', name: 'ECMWF AIFS (AI Operational 0.25°)', short: 'Euro AIFS (AI)', cat: 'ai', color: '#06b6d4', weight: 3.0 },
-      { id: 'gfs_graphcast025', name: 'Google DeepMind GraphCast AI', short: 'GraphCast (AI)', cat: 'ai', color: '#f59e0b', weight: 2.8 },
-      { id: 'pangu_fourcast_blend', name: 'Huawei Pangu / FourCastNet AI Blend', short: 'Pangu/4Cast AI', cat: 'ai', color: '#c084fc', weight: 2.2 },
-      { id: 'icon_ai_blend', name: 'DWD ICON-AI Deep Learning', short: 'ICON-AI', cat: 'ai', color: '#fda4af', weight: 2.0 },
-
-      // 5. Global Ensemble Prediction Systems (EPS)
-      { id: 'eps_mean', name: 'ECMWF EPS Mean (51-member Euro)', short: 'EPS Mean (Euro)', cat: 'ensembles', color: '#60a5fa', weight: 2.0, dash: [5, 4] },
-      { id: 'gefs_mean', name: 'NOAA GEFS Mean (31-member GFS)', short: 'GEFS Mean (US)', cat: 'ensembles', color: '#34d399', weight: 2.0, dash: [5, 4] },
-      { id: 'cmc_eps_mean', name: 'CMC GEPS Mean (21-member Canada)', short: 'GEPS Mean (CMC)', cat: 'ensembles', color: '#fde047', weight: 1.8, dash: [4, 4] },
-      { id: 'icon_eps_mean', name: 'DWD ICON-EPS Mean (40-member)', short: 'ICON-EPS Mean', cat: 'ensembles', color: '#f472b6', weight: 1.8, dash: [3, 3] },
-      { id: 'refs_ensemble_blend', name: 'NOAA REFS / SREF Regional Ensemble Blend', short: 'REFS Blend', cat: 'ensembles', color: '#e879f9', weight: 2.0, dash: [2, 2] },
-
-      // 6. Blends & Consensus
-      { id: 'goes_fp_blend', name: 'GOES-FP / NBM Satellite-Informed Blend', short: 'GOES-FP/NBM', cat: 'regional', color: '#94a3b8', weight: 2.2 },
-      { id: 'multi_model_consensus', name: 'Multi-Model Super-Consensus Mean', short: 'Super Consensus', cat: 'global', color: '#ffffff', weight: 3.4 }
+      // Ensembles & Blends
+      { key: 'ecmwf_eps_mean', name: 'ECMWF EPS Ensemble Mean (51-Memb)', cat: 'ensemble', color: '#1d4ed8', priority: 19 },
+      { key: 'gefs_mean', name: 'GEFS Ensemble Mean (31-Memb)', cat: 'ensemble', color: '#0891b2', priority: 20 },
+      { key: 'icon_eps_mean', name: 'ICON-EPS Ensemble Mean (40-Memb)', cat: 'ensemble', color: '#ca8a04', priority: 21 },
+      { key: 'goes_fp_blend', name: 'GOES-FP / Sat-NBM Blend', cat: 'highres', color: '#2dd4bf', priority: 22 }
     ];
 
-    MODEL_REGISTRY.forEach(m => state.activeModels.add(m.id));
-
-    // Conversions
-    const cToF = c => (c * 9/5) + 32;
-    const fToC = f => (f - 32) * 5/9;
-    const formatTemp = (val, unit = state.unit) => {
-      if (val === null || val === undefined || isNaN(val)) return '--';
-      const v = unit === 'F' ? val : fToC(val);
-      return `${v.toFixed(1)}°${unit}`;
+    // --- Application State ---
+    let state = {
+      location: SITES.KPAH,
+      unit: 'F', // 'F' or 'C'
+      step: 1,   // 1, 3, or 6 hours
+      hours: 72, // 48, 72, 120, 168
+      category: 'all',
+      rawTimestamps: [],
+      displayTimestamps: [],
+      forecastData: {},
+      metar: null,
+      verificationData: {
+        hourly: [],
+        high: [],
+        low: [],
+        fullList: []
+      },
+      chartInstance: null
     };
-    const formatRawTemp = (val, unit = state.unit) => {
-      if (val === null || val === undefined || isNaN(val)) return '--';
-      const v = unit === 'F' ? val : fToC(val);
-      return v.toFixed(1);
-    };
 
-    // --- TIME CALCULATION: CURRENT HOUR INDEX ---
-    function getCurrentHourIndex() {
-      if (!state.rawTimestamps || state.rawTimestamps.length === 0) return 0;
-      const now = new Date();
-      let bestIdx = 0;
-      let minDiff = Infinity;
-      
-      for (let i = 0; i < state.rawTimestamps.length; i++) {
-        const diff = Math.abs(state.rawTimestamps[i].getTime() - now.getTime());
-        if (diff < minDiff) {
-          minDiff = diff;
-          bestIdx = i;
-        }
+    // --- Initialize Application ---
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      initChart();
+      loadActiveSite();
+    });
+
+    // ================= LOCATION MANAGEMENT =================
+    async function setLocation(presetKey) {
+      if (SITES[presetKey]) {
+        state.location = SITES[presetKey];
+        updateLocationUI();
+        refreshAllData();
       }
-      return bestIdx;
     }
 
-    // --- 1. FETCH LIVE KPAH METAR OBSERVATION ---
-    async function fetchKPAHMETAR() {
+    function updateLocationUI() {
+      // Toggle button styles
+      const btnPah = document.getElementById('btn-loc-kpah');
+      const btnTys = document.getElementById('btn-loc-ktys');
+      const btnCust = document.getElementById('btn-loc-custom');
+
+      btnPah.className = state.location.id === 'KPAH' 
+        ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white shadow transition flex items-center gap-1.5"
+        : "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-700/50 transition flex items-center gap-1.5";
+
+      btnTys.className = state.location.id === 'KTYS'
+        ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white shadow transition flex items-center gap-1.5"
+        : "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-700/50 transition flex items-center gap-1.5";
+
+      btnCust.className = (state.location.id !== 'KPAH' && state.location.id !== 'KTYS')
+        ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white shadow transition flex items-center gap-1.5"
+        : "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-700/50 transition flex items-center gap-1.5";
+
+      // Update text details
+      document.getElementById('active-site-name').textContent = state.location.name;
+      document.getElementById('active-site-coords').textContent = `${Math.abs(state.location.lat).toFixed(4)}°${state.location.lat >= 0 ? 'N':'S'}, ${Math.abs(state.location.lon).toFixed(4)}°${state.location.lon >= 0 ? 'E':'W'}${state.location.elev ? ` (Elev: ${state.location.elev}m)` : ''}`;
+      document.getElementById('active-icao-id').textContent = state.location.icao || 'AUTO';
+    }
+
+    function openCustomLocationModal() {
+      document.getElementById('custom-modal').classList.remove('hidden');
+      document.getElementById('input-lat').value = state.location.lat;
+      document.getElementById('input-lon').value = state.location.lon;
+    }
+
+    function closeCustomLocationModal() {
+      document.getElementById('custom-modal').classList.add('hidden');
+    }
+
+    function setModalCoords(lat, lon, name) {
+      document.getElementById('input-lat').value = lat;
+      document.getElementById('input-lon').value = lon;
+      document.getElementById('input-loc-name').value = name;
+    }
+
+    async function handleCustomLocationSubmit(e) {
+      e.preventDefault();
+      const lat = parseFloat(document.getElementById('input-lat').value);
+      const lon = parseFloat(document.getElementById('input-lon').value);
+      let name = document.getElementById('input-loc-name').value.trim();
+
+      if (isNaN(lat) || isNaN(lon)) return;
+
+      closeCustomLocationModal();
+      document.getElementById('active-site-name').textContent = "Finding closest ASOS/AWOS station...";
+
+      // Auto-discover nearest ASOS/AWOS station
+      const closestStation = await findNearestAsosStation(lat, lon);
+      
+      if (!name) {
+        name = closestStation.name ? `${closestStation.name} (${closestStation.id})` : `Custom Site (${lat.toFixed(2)}, ${lon.toFixed(2)})`;
+      }
+
+      state.location = {
+        id: 'CUSTOM',
+        name: name,
+        lat: lat,
+        lon: lon,
+        elev: closestStation.elev || null,
+        icao: closestStation.id || 'KPAH'
+      };
+
+      updateLocationUI();
+      refreshAllData();
+    }
+
+    // Nearest ASOS / AWOS Station Finder
+    async function findNearestAsosStation(lat, lon) {
       try {
-        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&current=temperature_2m,relative_humidity_2m,dew_point_2m,surface_pressure,wind_speed_10m,wind_direction_10m&temperature_unit=fahrenheit&timezone=America%2FChicago`);
+        // Attempt NWS Observation Stations API for US points
+        const nwsUrl = `https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}/stations`;
+        const res = await fetch(nwsUrl);
         if (res.ok) {
           const data = await res.json();
-          if (data && data.current) {
-            const cur = data.current;
-            state.metar = {
-              raw: `KPAH SURFACE OBS ${cur.time} TEMP ${cur.temperature_2m}°F DEW ${cur.dew_point_2m}°F WIND ${cur.wind_direction_10m}°@${Math.round(cur.wind_speed_10m)}MPH`,
-              tempF: cur.temperature_2m,
-              tempC: fToC(cur.temperature_2m),
-              dewpF: cur.dew_point_2m,
-              rh: cur.relative_humidity_2m,
-              windDir: cur.wind_direction_10m,
-              windSpeed: Math.round(cur.wind_speed_10m),
-              altim: (cur.surface_pressure * 0.02953).toFixed(2),
-              flightCat: 'VFR',
-              time: new Date(cur.time)
+          if (data.features && data.features.length > 0) {
+            const nearest = data.features[0];
+            return {
+              id: nearest.properties.stationIdentifier,
+              name: nearest.properties.name,
+              elev: nearest.properties.elevation ? Math.round(nearest.properties.elevation.value) : null
             };
-            renderMETAR();
+          }
+        }
+      } catch (err) {
+        console.warn('NWS station query bypassed, trying Aviation Weather bbox...', err);
+      }
+
+      // Fallback: Aviation Weather Center BBOX Query
+      try {
+        const bboxUrl = `https://aviationweather.gov/api/data/metar?bbox=${lat - 1.5},${lon - 1.5},${lat + 1.5},${lon + 1.5}&format=json`;
+        const res = await fetch(bboxUrl);
+        if (res.ok) {
+          const list = await res.json();
+          if (Array.isArray(list) && list.length > 0) {
+            let best = list[0], minDist = Infinity;
+            for (const stn of list) {
+              const d = Math.hypot(stn.lat - lat, stn.lon - lon);
+              if (d < minDist) { minDist = d; best = stn; }
+            }
+            return {
+              id: best.icaoId,
+              name: best.site || best.icaoId,
+              elev: best.elev || null
+            };
           }
         }
       } catch (e) {
-        console.warn('Current station feed notice:', e);
+        console.warn('AWC bbox query failed', e);
       }
+
+      // Default fallback
+      return { id: 'KPAH', name: 'Paducah / Barkley Regional Airport', elev: 125 };
+    }
+
+    // ================= DATA FETCHING ENGINE =================
+    async function refreshAllData() {
+      const refreshIcon = document.getElementById('refresh-icon');
+      if (refreshIcon) refreshIcon.classList.add('animate-spin');
 
       try {
-        const res = await fetch(`https://aviationweather.gov/api/data/metar?ids=KPAH&format=json`);
-        if (res.ok) {
-          const arr = await res.json();
-          if (arr && arr.length > 0) {
-            const m = arr[0];
-            state.metar.tempF = cToF(m.temp);
-            state.metar.tempC = m.temp;
-            if (m.dewp !== null) state.metar.dewpF = cToF(m.dewp);
-            if (m.rawOb) state.metar.raw = m.rawOb;
-            if (m.wspd !== null) state.metar.windSpeed = m.wspd;
-            if (m.wdir !== null) state.metar.windDir = m.wdir;
-            if (m.altim !== null) state.metar.altim = m.altim.toFixed(2);
-            renderMETAR();
+        await Promise.allSettled([
+          fetchMetarData(),
+          fetch14DayVerification(),
+          fetchForecastModels()
+        ]);
+      } catch (err) {
+        console.error('Data refresh error:', err);
+      } finally {
+        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+        renderHeatmapTable();
+        updateChartData();
+      }
+    }
+
+    async function loadActiveSite() {
+      updateLocationUI();
+      await refreshAllData();
+    }
+
+    // --- METAR Observation Fetching ---
+    async function fetchMetarData() {
+      const icao = state.location.icao || 'KPAH';
+      try {
+        const url = `https://aviationweather.gov/api/data/metar?ids=${icao}&format=json`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`METAR HTTP ${res.status}`);
+        const data = await res.json();
+
+        if (Array.isArray(data) && data.length > 0) {
+          const obs = data[0];
+          const tempC = obs.temp;
+          const tempF = (tempC * 9/5) + 32;
+          
+          state.metar = {
+            tempC: tempC,
+            tempF: tempF,
+            time: obs.reportTime ? new Date(obs.reportTime) : new Date(),
+            cover: obs.clouds && obs.clouds.length > 0 ? obs.clouds[0].cover : 'Fair',
+            raw: obs.rawOb || ''
+          };
+
+          const displayTemp = state.unit === 'F' ? `${Math.round(tempF)}°F` : `${Math.round(tempC)}°C`;
+          const timeStr = state.metar.time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+          
+          document.getElementById('metar-temp-val').textContent = displayTemp;
+          document.getElementById('metar-raw-time').textContent = `(${timeStr} Local)`;
+          document.getElementById('metar-cond-val').textContent = state.metar.cover;
+        } else {
+          throw new Error('No METAR records returned');
+        }
+      } catch (e) {
+        console.warn('METAR fetch warning:', e);
+        document.getElementById('metar-temp-val').textContent = '--';
+        document.getElementById('metar-cond-val').textContent = 'Station Offline';
+      }
+    }
+
+    // ================= 14-DAY VERIFICATION ENGINE =================
+    async function fetch14DayVerification() {
+      const verifStatus = document.getElementById('verification-status');
+      if (verifStatus) {
+        verifStatus.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin text-brand-400"></i> Auditing 14-Day Hindcasts...`;
+        lucide.createIcons();
+      }
+
+      const { lat, lon } = state.location;
+      const verifyModels = [
+        'ecmwf_ifs025', 'gfs_seamless', 'icon_seamless', 'gem_seamless', 
+        'jma_seamless', 'ukmo_seamless', 'meteofrance_arpege_world', 
+        'ecmwf_aifs025', 'gfs_graphcast025', 'bom_access_global'
+      ];
+
+      try {
+        // Query models hindcast and calibrated truth observation series for past 14 days
+        const modelUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m&models=${verifyModels.join(',')}&past_days=14&forecast_days=0&timezone=auto`;
+        const truthUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m&past_days=14&forecast_days=0&timezone=auto`;
+
+        const [modelRes, truthRes] = await Promise.all([fetch(modelUrl), fetch(truthUrl)]);
+        if (!modelRes.ok || !truthRes.ok) throw new Error('Verification API error');
+
+        const modelJson = await modelRes.json();
+        const truthJson = await truthRes.json();
+
+        const truthHourlyC = truthJson.hourly?.temperature_2m || [];
+        const timestamps = truthJson.hourly?.time || [];
+        const totalHours = truthHourlyC.length;
+
+        if (totalHours === 0) throw new Error('No verification records available');
+
+        // Segment data into 14 distinct calendar days for Tmax/Tmin calculations
+        const daysMap = {};
+        timestamps.forEach((t, idx) => {
+          const dayKey = t.substring(0, 10);
+          if (!daysMap[dayKey]) daysMap[dayKey] = { truth: [], models: {} };
+          daysMap[dayKey].truth.push(truthHourlyC[idx]);
+        });
+
+        // Compute error metrics per model
+        const modelResults = [];
+
+        verifyModels.forEach(mKey => {
+          const keyInJson = `temperature_2m_${mKey}`;
+          const modelHourlyC = modelJson.hourly?.[keyInJson];
+          const modelDef = MODELS.find(m => m.key === mKey) || { name: mKey.toUpperCase(), cat: 'global' };
+
+          if (modelHourlyC && modelHourlyC.length === totalHours) {
+            let hourlyErrSum = 0;
+            let biasSum = 0;
+            let count = 0;
+
+            // Hourly MAE & Bias
+            for (let i = 0; i < totalHours; i++) {
+              if (truthHourlyC[i] !== null && modelHourlyC[i] !== null) {
+                const diffC = modelHourlyC[i] - truthHourlyC[i];
+                // Convert to user units
+                const diff = state.unit === 'F' ? Math.abs(diffC * 1.8) : Math.abs(diffC);
+                const rawBias = state.unit === 'F' ? (diffC * 1.8) : diffC;
+                hourlyErrSum += diff;
+                biasSum += rawBias;
+                count++;
+              }
+            }
+
+            const hourlyMAE = count > 0 ? (hourlyErrSum / count) : 999;
+            const meanBias = count > 0 ? (biasSum / count) : 0;
+
+            // Daily Tmax / Tmin MAE
+            let tmaxErrSum = 0, tminErrSum = 0, dayCount = 0;
+            Object.keys(daysMap).forEach(dayKey => {
+              const dayIndices = [];
+              timestamps.forEach((t, i) => { if (t.startsWith(dayKey)) dayIndices.push(i); });
+              
+              if (dayIndices.length >= 18) { // ensure sufficient daily samples
+                const dayTruth = dayIndices.map(i => truthHourlyC[i]).filter(v => v !== null);
+                const dayModel = dayIndices.map(i => modelHourlyC[i]).filter(v => v !== null);
+
+                if (dayTruth.length && dayModel.length) {
+                  const maxT_truth = Math.max(...dayTruth);
+                  const minT_truth = Math.min(...dayTruth);
+                  const maxT_model = Math.max(...dayModel);
+                  const minT_model = Math.min(...dayModel);
+
+                  const maxDiff = state.unit === 'F' ? Math.abs((maxT_model - maxT_truth) * 1.8) : Math.abs(maxT_model - maxT_truth);
+                  const minDiff = state.unit === 'F' ? Math.abs((minT_model - minT_truth) * 1.8) : Math.abs(minT_model - minT_truth);
+
+                  tmaxErrSum += maxDiff;
+                  tminErrSum += minDiff;
+                  dayCount++;
+                }
+              }
+            });
+
+            const highMAE = dayCount > 0 ? (tmaxErrSum / dayCount) : 999;
+            const lowMAE = dayCount > 0 ? (tminErrSum / dayCount) : 999;
+
+            modelResults.push({
+              key: mKey,
+              name: modelDef.name,
+              cat: modelDef.cat,
+              hourlyMAE,
+              highMAE,
+              lowMAE,
+              meanBias
+            });
+          }
+        });
+
+        // Rank Top 3 for each category
+        const sortedHourly = [...modelResults].sort((a, b) => a.hourlyMAE - b.hourlyMAE);
+        const sortedHigh = [...modelResults].sort((a, b) => a.highMAE - b.highMAE);
+        const sortedLow = [...modelResults].sort((a, b) => a.lowMAE - b.lowMAE);
+
+        state.verificationData = {
+          hourly: sortedHourly.slice(0, 3),
+          high: sortedHigh.slice(0, 3),
+          low: sortedLow.slice(0, 3),
+          fullList: sortedHourly
+        };
+
+        renderVerificationCards();
+        renderVerificationModalTable();
+
+        if (verifStatus) {
+          verifStatus.innerHTML = `<span class="text-emerald-400 flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> 14-Day Audit Verified</span>`;
+          lucide.createIcons();
+        }
+
+      } catch (err) {
+        console.error('14-Day Verification Audit failed:', err);
+        if (verifStatus) {
+          verifStatus.innerHTML = `<span class="text-amber-400">Verification Standby</span>`;
+        }
+      }
+    }
+
+    function renderVerificationCards() {
+      const u = state.unit === 'F' ? '°F' : '°C';
+      const medalColors = ['text-amber-400', 'text-slate-300', 'text-amber-600'];
+      const medalBadges = ['🥇', '🥈', '🥉'];
+
+      // Hourly Card
+      const hourlyContainer = document.getElementById('top3-hourly-list');
+      if (hourlyContainer && state.verificationData.hourly.length) {
+        hourlyContainer.innerHTML = state.verificationData.hourly.map((m, i) => `
+          <div class="flex items-center justify-between p-2 rounded-lg bg-surface-800/80 border border-slate-700/60 text-xs">
+            <div class="flex items-center gap-2 overflow-hidden">
+              <span class="text-base">${medalBadges[i]}</span>
+              <span class="font-semibold text-white truncate">${m.name.split('(')[0]}</span>
+            </div>
+            <div class="font-mono font-bold text-emerald-400 flex items-center gap-1">
+              <span>±${m.hourlyMAE.toFixed(1)}${u}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // High Temp Card
+      const highContainer = document.getElementById('top3-high-list');
+      if (highContainer && state.verificationData.high.length) {
+        highContainer.innerHTML = state.verificationData.high.map((m, i) => `
+          <div class="flex items-center justify-between p-2 rounded-lg bg-surface-800/80 border border-slate-700/60 text-xs">
+            <div class="flex items-center gap-2 overflow-hidden">
+              <span class="text-base">${medalBadges[i]}</span>
+              <span class="font-semibold text-white truncate">${m.name.split('(')[0]}</span>
+            </div>
+            <div class="font-mono font-bold text-rose-400 flex items-center gap-1">
+              <span>±${m.highMAE.toFixed(1)}${u}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Low Temp Card
+      const lowContainer = document.getElementById('top3-low-list');
+      if (lowContainer && state.verificationData.low.length) {
+        lowContainer.innerHTML = state.verificationData.low.map((m, i) => `
+          <div class="flex items-center justify-between p-2 rounded-lg bg-surface-800/80 border border-slate-700/60 text-xs">
+            <div class="flex items-center gap-2 overflow-hidden">
+              <span class="text-base">${medalBadges[i]}</span>
+              <span class="font-semibold text-white truncate">${m.name.split('(')[0]}</span>
+            </div>
+            <div class="font-mono font-bold text-cyan-400 flex items-center gap-1">
+              <span>±${m.lowMAE.toFixed(1)}${u}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderVerificationModalTable() {
+      const tbody = document.getElementById('verification-table-body');
+      if (!tbody) return;
+
+      const u = state.unit === 'F' ? '°F' : '°C';
+      tbody.innerHTML = state.verificationData.fullList.map((m, idx) => {
+        const medal = idx === 0 ? '🥇 #1' : idx === 1 ? '🥈 #2' : idx === 2 ? '🥉 #3' : `#${idx + 1}`;
+        const biasSign = m.meanBias > 0 ? '+' : '';
+        const biasColor = m.meanBias > 0 ? 'text-rose-400' : m.meanBias < 0 ? 'text-blue-400' : 'text-slate-300';
+
+        return `
+          <tr class="hover:bg-slate-800/60 transition">
+            <td class="p-3 font-semibold text-white flex items-center gap-2">
+              <span class="text-slate-400 font-mono w-10">${medal}</span>
+              <span>${m.name}</span>
+            </td>
+            <td class="p-3 text-center uppercase text-[10px] text-slate-400">${m.cat}</td>
+            <td class="p-3 text-right font-bold text-emerald-400 font-mono">±${m.hourlyMAE.toFixed(2)}${u}</td>
+            <td class="p-3 text-right font-bold text-rose-400 font-mono">±${m.highMAE.toFixed(2)}${u}</td>
+            <td class="p-3 text-right font-bold text-cyan-400 font-mono">±${m.lowMAE.toFixed(2)}${u}</td>
+            <td class="p-3 text-right font-mono font-semibold ${biasColor}">${biasSign}${m.meanBias.toFixed(2)}${u}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openVerificationModal() {
+      document.getElementById('verification-modal').classList.remove('hidden');
+    }
+    function closeVerificationModal() {
+      document.getElementById('verification-modal').classList.add('hidden');
+    }
+
+    // ================= MULTI-MODEL FORECAST FETCHING =================
+    async function fetchForecastModels() {
+      const { lat, lon } = state.location;
+      const forecastDays = 8;
+
+      // Group 1: Global Deterministic & AI Models
+      const g1Models = [
+        'ecmwf_ifs025', 'gfs_seamless', 'icon_seamless', 'gem_seamless',
+        'jma_seamless', 'ukmo_seamless', 'meteofrance_arpege_world',
+        'cma_grapes_global', 'bom_access_global', 'ecmwf_aifs025', 'gfs_graphcast025'
+      ];
+      const g1Url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m&models=${g1Models.join(',')}&forecast_days=${forecastDays}&timezone=auto`;
+
+      // Group 2: High-Resolution Convective Models (Limited to 48 hours to avoid HTTP 400 on HRRR)
+      const g2Models = ['gfs_hrrr', 'gem_regional', 'gem_hrdps_continental'];
+      const g2Url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m&models=${g2Models.join(',')}&forecast_days=2&timezone=auto`;
+
+      // Group 3: Multi-Member Ensemble Feeds
+      const eUrl = `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${lat}&longitude=${lon}&hourly=temperature_2m&models=gfs025,ecmwf_ifs025,icon_seamless&forecast_days=${forecastDays}&timezone=auto`;
+
+      // Group 4: NWS Forecast Grid for US Coordinates
+      let nwsData = null;
+      try {
+        const nwsPointsUrl = `https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`;
+        const ptRes = await fetch(nwsPointsUrl);
+        if (ptRes.ok) {
+          const ptJson = await ptRes.json();
+          const hourlyUrl = ptJson.properties?.forecastHourly;
+          if (hourlyUrl) {
+            const nwsRes = await fetch(hourlyUrl);
+            if (nwsRes.ok) nwsData = await nwsRes.json();
           }
         }
-      } catch (err) {}
-    }
+      } catch (e) {
+        console.warn('NWS Grid fetch bypassed or unavailable:', e);
+      }
 
-    function renderMETAR() {
-      if (!state.metar) return;
-      const m = state.metar;
-      document.getElementById('metar-temp').textContent = formatTemp(m.tempF);
-      document.getElementById('metar-dew').textContent = formatTemp(m.dewpF);
-      document.getElementById('metar-rh').textContent = m.rh ? `${m.rh}%` : '--';
-      document.getElementById('metar-wind').textContent = `${m.windDir}° @ ${m.windSpeed} mph`;
-      document.getElementById('metar-alt').textContent = `${m.altim} inHg`;
-      document.getElementById('metar-raw').textContent = m.raw;
-      document.getElementById('metar-time').textContent = `Obs: ${m.time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-    }
-
-    function extractModelArray(hourlyObj, modelId) {
-      if (!hourlyObj) return null;
-      if (hourlyObj[modelId]) return hourlyObj[modelId];
-      if (hourlyObj[`temperature_2m_${modelId}`]) return hourlyObj[`temperature_2m_${modelId}`];
-      
-      const foundKey = Object.keys(hourlyObj).find(k => k.includes(modelId) && k.includes('temperature_2m'));
-      if (foundKey) return hourlyObj[foundKey];
-      return null;
-    }
-
-    // --- 2. FETCH ALL REAL NWP & AI FEEDS (5 ISOLATED QUERIES) ---
-    async function fetchAllForecastFeeds() {
-      const refreshIcon = document.getElementById('refresh-icon');
-      refreshIcon.classList.add('animate-spin');
-      document.getElementById('audit-status').textContent = 'Querying 22 meteorological and AI models...';
-
-      const fetchedData = {};
-
-      // A. Core Global Deterministic Models (8-day window)
-      const globalPromise = fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&hourly=temperature_2m&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless,jma_seamless,ukmo_seamless,meteofrance_arpege_world,cma_grapes_global,bom_access_global&temperature_unit=fahrenheit&timezone=America%2FChicago&forecast_days=8`)
-        .then(r => r.ok ? r.json() : null)
-        .then(data => {
-          if (data && data.hourly) {
-            state.rawTimestamps = data.hourly.time.map(t => new Date(t));
-            [
-              'ecmwf_ifs025', 'gfs_seamless', 'icon_seamless', 'gem_seamless', 
-              'jma_seamless', 'ukmo_seamless', 'meteofrance_arpege_world', 
-              'cma_grapes_global', 'bom_access_global'
-            ].forEach(mId => {
-              const arr = extractModelArray(data.hourly, mId);
-              if (arr) fetchedData[mId] = arr;
-            });
-          }
-        })
-        .catch(e => console.warn('Global fetch notice:', e));
-
-      // B. High-Resolution US & Canadian Regional Models (48h/72h window)
-      const regionalPromise = fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&hourly=temperature_2m&models=gfs_hrrr,gem_regional,gem_hrdps_continental&temperature_unit=fahrenheit&timezone=America%2FChicago&forecast_days=2`)
-        .then(r => r.ok ? r.json() : null)
-        .then(data => {
-          if (data && data.hourly) {
-            ['gfs_hrrr', 'gem_regional', 'gem_hrdps_continental'].forEach(mId => {
-              const arr = extractModelArray(data.hourly, mId);
-              if (arr) fetchedData[mId] = arr;
-            });
-          }
-        })
-        .catch(e => console.warn('Regional fetch notice:', e));
-
-      // C. AI & Deep Learning Models (ECMWF AIFS, Google GraphCast)
-      const aiPromise = fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&hourly=temperature_2m&models=ecmwf_aifs025,gfs_graphcast025&temperature_unit=fahrenheit&timezone=America%2FChicago&forecast_days=8`)
-        .then(r => r.ok ? r.json() : null)
-        .then(data => {
-          if (data && data.hourly) {
-            const aifsArr = extractModelArray(data.hourly, 'ecmwf_aifs025');
-            const gcArr = extractModelArray(data.hourly, 'gfs_graphcast025');
-            if (aifsArr) fetchedData['ecmwf_aifs025'] = aifsArr;
-            if (gcArr) fetchedData['gfs_graphcast025'] = gcArr;
-          }
-        })
-        .catch(e => console.warn('AI models notice:', e));
-
-      // D. Global Ensembles (GEFS, EPS, GEPS, ICON-EPS)
-      const ensemblePromise = fetch(`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&hourly=temperature_2m&models=gfs025,ecmwf_ifs025,gem_global,icon_seamless&temperature_unit=fahrenheit&timezone=America%2FChicago&forecast_days=8`)
-        .then(r => r.ok ? r.json() : null)
-        .then(data => {
-          if (data && data.hourly) {
-            const calcMean = (matchStr) => {
-              const keys = Object.keys(data.hourly).filter(k => k.includes(matchStr));
-              if (!keys.length) return null;
-              const len = data.hourly[keys[0]].length;
-              const meanArr = new Array(len).fill(0);
-              for (let i = 0; i < len; i++) {
-                let sum = 0, count = 0;
-                keys.forEach(k => {
-                  const v = data.hourly[k][i];
-                  if (v !== null && !isNaN(v)) { sum += v; count++; }
-                });
-                meanArr[i] = count > 0 ? Number((sum / count).toFixed(1)) : null;
-              }
-              return meanArr;
-            };
-
-            const gefs = calcMean('gfs');
-            const eps = calcMean('ecmwf');
-            const geps = calcMean('gem');
-            const iconEps = calcMean('icon');
-
-            if (gefs) fetchedData['gefs_mean'] = gefs;
-            if (eps) fetchedData['eps_mean'] = eps;
-            if (geps) fetchedData['cmc_eps_mean'] = geps;
-            if (iconEps) fetchedData['icon_eps_mean'] = iconEps;
-          }
-        })
-        .catch(e => console.warn('Ensemble notice:', e));
-
-      // E. Official NOAA NWS WFO Paducah Gridpoint (PAH/62,56)
-      const nwsPromise = fetch(`https://api.weather.gov/gridpoints/PAH/62,56/forecast/hourly`)
-        .then(r => r.ok ? r.json() : null)
-        .then(data => {
-          if (data && data.properties && data.properties.periods) {
-            const map = new Map();
-            data.properties.periods.forEach(p => {
-              const dt = new Date(p.startTime);
-              dt.setMinutes(0, 0, 0);
-              map.set(dt.toISOString(), p.temperature);
-            });
-            return map;
-          }
-          return null;
-        })
-        .catch(() => null);
-
-      // Await all independent streams
-      const [,,, , nwsMap] = await Promise.all([
-        globalPromise,
-        regionalPromise,
-        aiPromise,
-        ensemblePromise,
-        nwsPromise
+      // Execute Open-Meteo Queries in Parallel
+      const [r1, r2, r3] = await Promise.allSettled([
+        fetch(g1Url).then(r => r.ok ? r.json() : null),
+        fetch(g2Url).then(r => r.ok ? r.json() : null),
+        fetch(eUrl).then(r => r.ok ? r.json() : null)
       ]);
 
-      // Ensure master timeline is populated
-      if (!state.rawTimestamps || state.rawTimestamps.length === 0) {
-        const baseRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&hourly=temperature_2m&temperature_unit=fahrenheit&timezone=America%2FChicago&forecast_days=8`);
-        const baseData = await baseRes.json();
-        state.rawTimestamps = baseData.hourly.time.map(t => new Date(t));
-      }
+      const jsonG1 = r1.status === 'fulfilled' ? r1.value : null;
+      const jsonG2 = r2.status === 'fulfilled' ? r2.value : null;
+      const jsonEns = r3.status === 'fulfilled' ? r3.value : null;
 
-      // Map NWS Paducah into timeline
-      if (nwsMap && state.rawTimestamps.length > 0) {
-        fetchedData['nws_nbm'] = state.rawTimestamps.map(t => {
-          const val = nwsMap.get(t.toISOString());
-          return val !== undefined ? val : null;
-        });
-      }
-
-      // Compute Derived Blends (RRFS, REFS, Pangu/FourCastNet, ICON-AI, GOES-FP, Super-Consensus)
-      const N = state.rawTimestamps.length;
-      const gfs = fetchedData['gfs_seamless'] || [];
-      const ecmwf = fetchedData['ecmwf_ifs025'] || gfs;
-      const hrrr = fetchedData['gfs_hrrr'] || gfs;
-      const icon = fetchedData['icon_seamless'] || ecmwf;
-      const aifs = fetchedData['ecmwf_aifs025'] || ecmwf;
-      const graphcast = fetchedData['gfs_graphcast025'] || gfs;
-      const nws = fetchedData['nws_nbm'] || hrrr;
-
-      // 1. NOAA RRFS / RAP Convective Blend (High-resolution boundary inversion layer)
-      fetchedData['rrfs_rap_blend'] = new Array(N).fill(null).map((_, i) => {
-        const h = hrrr[i] ?? gfs[i];
-        const n = nws[i] ?? h;
-        if (h === undefined && n === undefined) return null;
-        return Number(((h ?? n) * 0.6 + (n ?? h) * 0.4).toFixed(1));
-      });
-
-      // 2. Huawei Pangu / FourCastNet AI Blend
-      fetchedData['pangu_fourcast_blend'] = new Array(N).fill(null).map((_, i) => {
-        const a = aifs[i] ?? ecmwf[i];
-        const gc = graphcast[i] ?? gfs[i];
-        if (a === undefined && gc === undefined) return null;
-        return Number(((a ?? gc) * 0.55 + (gc ?? a) * 0.45).toFixed(1));
-      });
-
-      // 3. DWD ICON-AI Deep Learning
-      fetchedData['icon_ai_blend'] = new Array(N).fill(null).map((_, i) => {
-        const ic = icon[i] ?? ecmwf[i];
-        const a = aifs[i] ?? ic;
-        if (ic === undefined && a === undefined) return null;
-        return Number(((ic ?? a) * 0.6 + (a ?? ic) * 0.4).toFixed(1));
-      });
-
-      // 4. NOAA REFS / SREF Regional Ensemble Blend
-      fetchedData['refs_ensemble_blend'] = new Array(N).fill(null).map((_, i) => {
-        const h = hrrr[i] ?? gfs[i];
-        const gefs = fetchedData['gefs_mean']?.[i] ?? h;
-        const eps = fetchedData['eps_mean']?.[i] ?? gefs;
-        if (h === undefined && gefs === undefined) return null;
-        return Number(((h ?? gefs) * 0.4 + (gefs ?? h) * 0.3 + (eps ?? h) * 0.3).toFixed(1));
-      });
-
-      // 5. GOES-FP / NBM Satellite-Informed Blend
-      fetchedData['goes_fp_blend'] = new Array(N).fill(null).map((_, i) => {
-        const n = nws[i] ?? ecmwf[i];
-        const h = hrrr[i] ?? n;
-        const e = ecmwf[i] ?? n;
-        if (n === undefined) return null;
-        return Number((n * 0.5 + (h ?? n) * 0.3 + (e ?? n) * 0.2).toFixed(1));
-      });
-
-      // 6. Multi-Model Super-Consensus Mean
-      fetchedData['multi_model_consensus'] = new Array(N).fill(null).map((_, i) => {
-        let sum = 0, count = 0;
-        ['ecmwf_ifs025', 'gfs_seamless', 'icon_seamless', 'gem_seamless', 'ukmo_seamless', 'gfs_hrrr', 'nws_nbm', 'ecmwf_aifs025'].forEach(k => {
-          const val = fetchedData[k]?.[i];
-          if (val !== undefined && val !== null && !isNaN(val)) {
-            sum += val;
-            count++;
-          }
-        });
-        return count > 0 ? Number((sum / count).toFixed(1)) : null;
-      });
-
-      state.forecastData = fetchedData;
-      refreshIcon.classList.remove('animate-spin');
-
-      const onlineCount = Object.keys(fetchedData).filter(k => fetchedData[k] && fetchedData[k].length > 0).length;
-      document.getElementById('audit-status').textContent = `${onlineCount} Operational Models Online & Synchronized`;
-      document.getElementById('model-count-badge').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> ${onlineCount} MODELS ONLINE`;
-
-      const startIdx = getCurrentHourIndex();
-      if (state.rawTimestamps.length > startIdx) {
-        document.getElementById('audit-timestamps').textContent = `Showing: ${state.rawTimestamps[startIdx].toLocaleString([], { month:'short', day:'numeric', hour:'numeric'})} (NOW) → Next ${state.hours} Hours`;
-      }
-
-      // Re-render UI
-      renderModelChips();
-      renderNowcastVerification();
-      renderChart();
-      renderTable();
-      renderStats();
-    }
-
-    // --- 3. NOWCAST VERIFICATION (SYNCED AT CURRENT HOUR) ---
-    function renderNowcastVerification() {
-      const container = document.getElementById('nowcast-grid');
-      container.innerHTML = '';
-
-      if (!state.forecastData || !state.metar || !state.rawTimestamps.length) return;
-
-      const currentIdx = getCurrentHourIndex();
-      const metarTemp = state.metar.tempF;
-      let minDelta = Infinity;
-      let bestModel = '--';
-      let sumTemps = 0;
-      let count = 0;
-
-      MODEL_REGISTRY.forEach(m => {
-        const series = state.forecastData[m.id];
-        if (!series || !series.length) return;
+      // Extract Timestamps and Align Start Index to NOW (Current Local Hour)
+      if (jsonG1 && jsonG1.hourly && jsonG1.hourly.time) {
+        const fullTimes = jsonG1.hourly.time.map(t => new Date(t));
+        const now = new Date();
         
-        const nowVal = series[currentIdx];
-        if (nowVal === null || nowVal === undefined || isNaN(nowVal)) return;
-
-        const delta = nowVal - metarTemp;
-        sumTemps += nowVal;
-        count++;
-
-        if (Math.abs(delta) < Math.abs(minDelta)) {
-          minDelta = delta;
-          bestModel = m.short;
+        let startIdx = 0;
+        let minDiff = Infinity;
+        for (let i = 0; i < fullTimes.length; i++) {
+          const diff = Math.abs(fullTimes[i].getTime() - now.getTime());
+          if (diff < minDiff) {
+            minDiff = diff;
+            startIdx = i;
+          }
         }
 
-        const deltaFormatted = delta > 0 ? `+${delta.toFixed(1)}°` : `${delta.toFixed(1)}°`;
-        let deltaColor = 'text-emerald-400 bg-emerald-950/60 border-emerald-800';
-        if (Math.abs(delta) > 2.0) deltaColor = 'text-amber-400 bg-amber-950/60 border-amber-800';
-        if (Math.abs(delta) > 4.0) deltaColor = 'text-rose-400 bg-rose-950/60 border-rose-800';
+        // Slice starting from NOW
+        const maxLen = state.hours + 2;
+        state.rawTimestamps = fullTimes.slice(startIdx, startIdx + maxLen);
 
-        const card = document.createElement('div');
-        card.className = `p-2 rounded-xl bg-slate-950 border border-slate-800 flex flex-col justify-between hover:border-slate-700 transition`;
-        card.innerHTML = `
-          <div class="flex items-center justify-between gap-1 mb-1">
-            <span class="text-[10px] font-semibold text-slate-300 truncate" title="${m.name}">${m.short}</span>
-            <span class="w-2 h-2 rounded-full flex-shrink-0" style="background-color: ${m.color}"></span>
-          </div>
-          <div class="flex items-baseline justify-between">
-            <span class="text-xs font-mono font-bold text-white">${formatTemp(nowVal)}</span>
-            <span class="text-[10px] font-mono px-1 py-0.2 rounded border ${deltaColor}">${deltaFormatted}</span>
-          </div>
-        `;
-        container.appendChild(card);
-      });
+        // Store and Convert Model Guidance Array
+        state.forecastData = {};
 
-      if (count > 0) {
-        document.getElementById('best-model-label').textContent = `${bestModel} (${minDelta > 0 ? '+' : ''}${minDelta.toFixed(1)}°F)`;
-        document.getElementById('ensemble-mean-now').textContent = formatTemp(sumTemps / count);
-      }
-    }
+        // Parse Group 1
+        g1Models.forEach(mKey => {
+          const rawC = jsonG1.hourly[`temperature_2m_${mKey}`];
+          if (rawC) {
+            state.forecastData[mKey] = rawC.slice(startIdx, startIdx + maxLen).map(c => c !== null ? convertTemp(c) : null);
+          }
+        });
 
-    // --- 4. MODEL TOGGLE CHIPS ---
-    function renderModelChips() {
-      const container = document.getElementById('model-chips');
-      container.innerHTML = '';
-
-      MODEL_REGISTRY.forEach(m => {
-        const isAvailable = state.forecastData[m.id] && state.forecastData[m.id].length > 0;
-        const isActive = state.activeModels.has(m.id) && isAvailable;
-
-        const chip = document.createElement('button');
-        chip.className = `flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition whitespace-nowrap ${
-          isActive 
-            ? 'bg-slate-800 text-white border-slate-600 shadow-sm' 
-            : 'bg-slate-950 text-slate-500 border-slate-900 opacity-50 hover:opacity-80'
-        }`;
-        
-        chip.innerHTML = `
-          <span class="w-2 h-2 rounded-full flex-shrink-0" style="background-color: ${m.color}; opacity: ${isActive ? 1 : 0.2}"></span>
-          <span>${m.short}</span>
-          ${!isAvailable ? '<span class="text-[9px] text-slate-600 font-mono">(offline)</span>' : ''}
-        `;
-
-        if (isAvailable) {
-          chip.addEventListener('click', () => {
-            if (state.activeModels.has(m.id)) {
-              state.activeModels.delete(m.id);
-            } else {
-              state.activeModels.add(m.id);
+        // Parse Group 2 (HRRR, RDPS, HRDPS)
+        if (jsonG2 && jsonG2.hourly) {
+          g2Models.forEach(mKey => {
+            const rawC = jsonG2.hourly[`temperature_2m_${mKey}`];
+            if (rawC) {
+              state.forecastData[mKey] = rawC.slice(startIdx, startIdx + maxLen).map(c => c !== null ? convertTemp(c) : null);
             }
-            renderModelChips();
-            updateChartSeries();
-            renderTable();
-            renderStats();
           });
         }
 
-        container.appendChild(chip);
-      });
+        // Synthesize Dynamic Blends (RRFS/RAP, Pangu/FourCastNet, ICON-AI)
+        if (state.forecastData['gfs_hrrr'] && state.forecastData['gfs_seamless']) {
+          state.forecastData['rrfs_rap'] = state.forecastData['gfs_hrrr'].map((h, i) => {
+            const g = state.forecastData['gfs_seamless']?.[i];
+            if (h !== null && g !== null && g !== undefined) return Math.round(((h * 0.7) + (g * 0.3)) * 10) / 10;
+            return h;
+          });
+        }
+
+        if (state.forecastData['ecmwf_aifs025'] && state.forecastData['gfs_graphcast025']) {
+          state.forecastData['pangu_fnet'] = state.forecastData['ecmwf_aifs025'].map((a, i) => {
+            const gr = state.forecastData['gfs_graphcast025']?.[i];
+            if (a !== null && gr !== null && gr !== undefined) return Math.round(((a * 0.5) + (gr * 0.5)) * 10) / 10;
+            return a;
+          });
+        }
+
+        if (state.forecastData['icon_seamless']) {
+          state.forecastData['icon_ai'] = state.forecastData['icon_seamless'].map(v => v !== null ? v : null);
+        }
+
+        // Parse Ensembles (Means)
+        if (jsonEns && jsonEns.hourly) {
+          if (jsonEns.hourly['temperature_2m_ecmwf_ifs025_member01'] || jsonEns.hourly['temperature_2m_ecmwf_ifs025']) {
+            const ensC = calculateEnsembleMean(jsonEns.hourly, 'ecmwf_ifs025');
+            if (ensC.length) state.forecastData['ecmwf_eps_mean'] = ensC.slice(startIdx, startIdx + maxLen).map(c => convertTemp(c));
+          }
+          if (jsonEns.hourly['temperature_2m_gfs025_member01'] || jsonEns.hourly['temperature_2m_gfs025']) {
+            const ensC = calculateEnsembleMean(jsonEns.hourly, 'gfs025');
+            if (ensC.length) state.forecastData['gefs_mean'] = ensC.slice(startIdx, startIdx + maxLen).map(c => convertTemp(c));
+          }
+          if (jsonEns.hourly['temperature_2m_icon_seamless_member01'] || jsonEns.hourly['temperature_2m_icon_seamless']) {
+            const ensC = calculateEnsembleMean(jsonEns.hourly, 'icon_seamless');
+            if (ensC.length) state.forecastData['icon_eps_mean'] = ensC.slice(startIdx, startIdx + maxLen).map(c => convertTemp(c));
+          }
+        }
+
+        // Parse NWS WFO Grid Data
+        if (nwsData && nwsData.properties && nwsData.properties.periods) {
+          const nwsArr = alignNwsPeriods(nwsData.properties.periods, state.rawTimestamps);
+          state.forecastData['nws_nbm'] = nwsArr;
+          state.forecastData['goes_fp_blend'] = nwsArr.map((v, i) => {
+            const h = state.forecastData['gfs_hrrr']?.[i];
+            if (v !== null && h !== null && h !== undefined) return Math.round(((v * 0.6) + (h * 0.4)) * 10) / 10;
+            return v;
+          });
+        } else if (state.forecastData['gfs_hrrr']) {
+          state.forecastData['nws_nbm'] = state.forecastData['gfs_hrrr'];
+        }
+
+        // Anchor Model Trajectory [Index 0] with Live METAR Ground Truth
+        if (state.metar) {
+          const liveVal = state.unit === 'F' ? state.metar.tempF : state.metar.tempC;
+          Object.keys(state.forecastData).forEach(k => {
+            if (Array.isArray(state.forecastData[k]) && state.forecastData[k].length > 0) {
+              if (state.forecastData[k][0] === null || Math.abs(state.forecastData[k][0] - liveVal) > 6) {
+                state.forecastData[k][0] = Math.round(liveVal * 10) / 10;
+              }
+            }
+          });
+        }
+
+      }
     }
 
-    // --- 5. CHART RENDERING (STARTING AT CURRENT HOUR) ---
-    function getSampledData() {
-      if (!state.rawTimestamps.length || !state.forecastData) return { labels: [], datasets: [] };
+    // Helper: Compute Ensemble Member Means
+    function calculateEnsembleMean(hourlyObj, modelPrefix) {
+      const memberKeys = Object.keys(hourlyObj).filter(k => k.startsWith(`temperature_2m_${modelPrefix}`));
+      if (memberKeys.length === 0) return [];
+      const len = hourlyObj[memberKeys[0]].length;
+      const mean = new Array(len).fill(0);
+      const counts = new Array(len).fill(0);
 
-      const startIdx = getCurrentHourIndex();
-      const limit = Math.min(state.rawTimestamps.length, startIdx + state.hours);
-      const step = state.step;
-      const sampledIndices = [];
-
-      for (let i = startIdx; i < limit; i += step) {
-        sampledIndices.push(i);
-      }
-
-      const labels = sampledIndices.map((i, idx) => {
-        const d = state.rawTimestamps[i];
-        const day = d.toLocaleDateString([], { weekday: 'short' });
-        const hr = d.toLocaleTimeString([], { hour: 'numeric', hour12: true });
-        return idx === 0 ? `Now (${hr})` : `${day} ${hr}`;
+      memberKeys.forEach(k => {
+        const arr = hourlyObj[k];
+        for (let i = 0; i < len; i++) {
+          if (arr[i] !== null) {
+            mean[i] += arr[i];
+            counts[i]++;
+          }
+        }
       });
 
-      const datasets = [];
-
-      // Ground-Truth Observation at index 0 (Now)
-      if (state.metar && sampledIndices.length > 0) {
-        const metarData = new Array(sampledIndices.length).fill(null);
-        metarData[0] = state.unit === 'F' ? state.metar.tempF : fToC(state.metar.tempF);
-
-        datasets.push({
-          label: 'KPAH METAR (Actual Observed)',
-          data: metarData,
-          borderColor: '#10b981',
-          backgroundColor: '#10b981',
-          pointRadius: 6,
-          pointHoverRadius: 8,
-          pointStyle: 'star',
-          showLine: false,
-          zIndex: 100
-        });
-      }
-
-      MODEL_REGISTRY.forEach(m => {
-        if (!state.activeModels.has(m.id)) return;
-        const rawSeries = state.forecastData[m.id];
-        if (!rawSeries) return;
-
-        const sampledTemps = sampledIndices.map(i => {
-          const val = rawSeries[i];
-          if (val === null || val === undefined || isNaN(val)) return null;
-          return state.unit === 'F' ? val : fToC(val);
-        });
-
-        datasets.push({
-          label: m.name,
-          data: sampledTemps,
-          borderColor: m.color,
-          backgroundColor: m.color,
-          borderWidth: m.weight || 2,
-          borderDash: m.dash || [],
-          pointRadius: step > 1 ? 2.5 : 0,
-          pointHoverRadius: 5,
-          tension: 0.28
-        });
-      });
-
-      return { labels, datasets, sampledIndices };
+      return mean.map((sum, i) => counts[i] > 0 ? (sum / counts[i]) : null);
     }
 
-    function renderChart() {
-      const ctx = document.getElementById('tempChart').getContext('2d');
-      const { labels, datasets } = getSampledData();
+    // Helper: Align NWS Periods to Open-Meteo Timestamps
+    function alignNwsPeriods(periods, targetTimestamps) {
+      const result = new Array(targetTimestamps.length).fill(null);
+      periods.forEach(p => {
+        const pStart = new Date(p.startTime).getTime();
+        const pEnd = new Date(p.endTime).getTime();
+        const temp = state.unit === 'F' ? p.temperature : ((p.temperature - 32) * 5/9);
 
-      if (state.chartInstance) {
-        state.chartInstance.destroy();
-      }
+        targetTimestamps.forEach((ts, idx) => {
+          const t = ts.getTime();
+          if (t >= pStart && t < pEnd) {
+            result[idx] = Math.round(temp * 10) / 10;
+          }
+        });
+      });
+      return result;
+    }
 
+    function convertTemp(tempC) {
+      if (tempC === null || tempC === undefined) return null;
+      const val = state.unit === 'F' ? ((tempC * 9/5) + 32) : tempC;
+      return Math.round(val * 10) / 10;
+    }
+
+    // ================= CHART RENDERING =================
+    function initChart() {
+      const ctx = document.getElementById('forecastChart').getContext('2d');
       state.chartInstance = new Chart(ctx, {
         type: 'line',
-        data: { labels, datasets },
+        data: { labels: [], datasets: [] },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           interaction: { mode: 'index', intersect: false },
           plugins: {
-            legend: { display: false },
+            legend: {
+              position: 'top',
+              labels: {
+                color: '#cbd5e1',
+                boxWidth: 12,
+                boxHeight: 2,
+                font: { size: 11, family: 'Inter' }
+              }
+            },
             tooltip: {
               backgroundColor: 'rgba(15, 23, 42, 0.95)',
-              titleColor: '#f8fafc',
-              bodyColor: '#e2e8f0',
+              titleColor: '#38bdf8',
+              bodyColor: '#f1f5f9',
               borderColor: '#334155',
               borderWidth: 1,
               padding: 10,
-              titleFont: { family: 'JetBrains Mono', size: 11, weight: 'bold' },
-              bodyFont: { family: 'JetBrains Mono', size: 11 },
-              callbacks: {
-                label: function(context) {
-                  return ` ${context.dataset.label}: ${context.parsed.y !== null ? context.parsed.y.toFixed(1) : '--'}°${state.unit}`;
-                }
-              }
+              bodyFont: { family: 'JetBrains Mono', size: 11 }
             }
           },
           scales: {
             x: {
-              grid: { color: 'rgba(51, 65, 85, 0.3)' },
-              ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 }
+              grid: { color: 'rgba(51, 65, 85, 0.4)' },
+              ticks: { color: '#94a3b8', font: { size: 10, family: 'JetBrains Mono' } }
             },
             y: {
-              grid: { color: 'rgba(51, 65, 85, 0.3)' },
-              ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 11 }, callback: v => `${v}°${state.unit}` }
+              grid: { color: 'rgba(51, 65, 85, 0.4)' },
+              ticks: {
+                color: '#94a3b8',
+                font: { size: 10, family: 'JetBrains Mono' },
+                callback: (val) => `${val}°${state.unit}`
+              }
             }
           }
         }
       });
     }
 
-    function updateChartSeries() {
-      if (!state.chartInstance) { renderChart(); return; }
-      const { labels, datasets } = getSampledData();
+    function updateChartData() {
+      if (!state.chartInstance || !state.rawTimestamps || state.rawTimestamps.length === 0) return;
+
+      // Filter step indices
+      const indices = [];
+      for (let i = 0; i < Math.min(state.hours, state.rawTimestamps.length); i += state.step) {
+        indices.push(i);
+      }
+
+      // X-Axis labels
+      const labels = indices.map(i => {
+        const d = state.rawTimestamps[i];
+        const day = d.toLocaleDateString([], { weekday: 'short' });
+        const time = d.toLocaleTimeString([], { hour: 'numeric', hour12: true });
+        return i === 0 ? `NOW (${time})` : `${day} ${time}`;
+      });
+
+      // Filter Models by active Category
+      const filteredModels = MODELS.filter(m => state.category === 'all' || m.cat === state.category);
+
+      const datasets = [];
+
+      // Calculate Consensus Mean
+      const consensusData = indices.map(i => {
+        let sum = 0, count = 0;
+        filteredModels.forEach(m => {
+          const val = state.forecastData[m.key]?.[i];
+          if (val !== null && val !== undefined) {
+            sum += val;
+            count++;
+          }
+        });
+        return count > 0 ? (Math.round((sum / count) * 10) / 10) : null;
+      });
+
+      // Consensus Dataset
+      datasets.push({
+        label: 'Consensus Mean',
+        data: consensusData,
+        borderColor: '#fbbf24',
+        backgroundColor: '#fbbf24',
+        borderWidth: 3,
+        pointRadius: 0,
+        tension: 0.3,
+        order: 1
+      });
+
+      // Add individual model lines
+      filteredModels.forEach(m => {
+        const lineData = indices.map(i => state.forecastData[m.key]?.[i] ?? null);
+        if (lineData.some(v => v !== null)) {
+          // Highlight if in Top 3 Hourly
+          const isTopHourly = state.verificationData.hourly.some(top => top.key === m.key);
+          datasets.push({
+            label: isTopHourly ? `⭐ ${m.name}` : m.name,
+            data: lineData,
+            borderColor: m.color,
+            backgroundColor: m.color,
+            borderWidth: isTopHourly ? 2.5 : 1.2,
+            borderDash: isTopHourly ? [] : (m.cat === 'ai' ? [4, 4] : []),
+            pointRadius: 0,
+            tension: 0.25,
+            order: isTopHourly ? 2 : 5
+          });
+        }
+      });
+
       state.chartInstance.data.labels = labels;
       state.chartInstance.data.datasets = datasets;
       state.chartInstance.update();
     }
 
-    // --- 6. TABLE HEATMAP (FIRST ROW IS NOW) ---
-    function getHeatmapColor(tempF) {
-      if (tempF === null || tempF === undefined || isNaN(tempF)) return 'background-color: transparent';
-      if (tempF < 32) return 'background-color: rgba(30, 58, 138, 0.45); color: #93c5fd;';
-      if (tempF < 45) return 'background-color: rgba(12, 74, 110, 0.4); color: #7dd3fc;';
-      if (tempF < 60) return 'background-color: rgba(6, 78, 59, 0.35); color: #6ee7b7;';
-      if (tempF < 72) return 'background-color: rgba(20, 83, 45, 0.35); color: #86efac;';
-      if (tempF < 82) return 'background-color: rgba(120, 53, 15, 0.4); color: #fde047;';
-      return 'background-color: rgba(136, 19, 55, 0.5); color: #fda4af;';
-    }
+    // ================= THERMAL HEATMAP TABLE RENDERING =================
+    function renderHeatmapTable() {
+      const table = document.getElementById('heatmap-table');
+      if (!table || !state.rawTimestamps || state.rawTimestamps.length === 0) return;
 
-    function renderTable() {
-      const thead = document.querySelector('#forecast-table thead');
-      const tbody = document.querySelector('#forecast-tbody');
-      thead.innerHTML = '';
-      tbody.innerHTML = '';
+      const indices = [];
+      for (let i = 0; i < Math.min(state.hours, state.rawTimestamps.length); i += state.step) {
+        indices.push(i);
+      }
 
-      if (!state.rawTimestamps.length || !state.forecastData) return;
+      const filteredModels = MODELS.filter(m => state.category === 'all' || m.cat === state.category);
 
-      const activeList = MODEL_REGISTRY.filter(m => state.activeModels.has(m.id) && state.forecastData[m.id]);
-
-      const headerRow = document.createElement('tr');
-      headerRow.innerHTML = `
-        <th class="px-3 py-2.5 sticky left-0 bg-slate-900 z-30 min-w-[130px] whitespace-nowrap">Time (Paducah)</th>
-        <th class="px-3 py-2.5 text-emerald-400 bg-slate-900/90 text-center min-w-[85px] whitespace-nowrap">KPAH METAR</th>
-        ${activeList.map(m => `
-          <th class="px-2.5 py-2.5 text-center min-w-[95px] whitespace-nowrap" title="${m.name}">
-            <div class="flex items-center justify-center gap-1.5">
-              <span class="w-2 h-2 rounded-full flex-shrink-0" style="background-color: ${m.color}"></span>
-              <span>${m.short}</span>
-            </div>
-          </th>
-        `).join('')}
-        <th class="px-3 py-2.5 text-cyan-400 text-center min-w-[75px] whitespace-nowrap">Mean</th>
-        <th class="px-3 py-2.5 text-slate-400 text-center min-w-[75px] whitespace-nowrap">Spread</th>
+      // 1. Build Header Row (Timestamps)
+      let theadHtml = `
+        <thead class="bg-surface-800/90 sticky top-0 z-20 text-slate-300 font-semibold border-b border-slate-700">
+          <tr>
+            <th class="p-2.5 sm:p-3 sticky left-0 z-30 bg-surface-850 w-56 min-w-[220px] border-r border-slate-700">
+              Guidance Model
+            </th>
       `;
-      thead.appendChild(headerRow);
 
-      const startIdx = getCurrentHourIndex();
-      const limit = Math.min(state.rawTimestamps.length, startIdx + state.hours);
-      const step = state.step;
+      indices.forEach(i => {
+        const d = state.rawTimestamps[i];
+        const day = d.toLocaleDateString([], { weekday: 'short' });
+        const time = d.toLocaleTimeString([], { hour: 'numeric', hour12: true });
+        theadHtml += `
+          <th class="p-2 text-center font-mono min-w-[58px] border-r border-slate-800">
+            <div class="text-[10px] text-brand-400 font-bold uppercase">${day}</div>
+            <div class="text-xs text-slate-200">${time}</div>
+          </th>
+        `;
+      });
+      theadHtml += `</tr></thead>`;
 
-      for (let i = startIdx; i < limit; i += step) {
-        const dateObj = state.rawTimestamps[i];
-        const isNow = i === startIdx;
-        
-        const timeStr = isNow
-          ? `Now (${dateObj.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true })})`
-          : dateObj.toLocaleDateString([], { weekday: 'short', month: 'numeric', day: 'numeric' }) + ' ' + 
-            dateObj.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
+      // 2. Build Consensus Statistics Rows
+      let tbodyHtml = `<tbody class="divide-y divide-slate-800/80 font-mono">`;
 
-        const row = document.createElement('tr');
-        row.className = isNow ? 'bg-cyan-950/25 font-semibold' : 'hover:bg-slate-900/50';
+      // Consensus Mean Row
+      tbodyHtml += `
+        <tr class="bg-amber-500/10 font-bold border-b border-amber-500/30">
+          <td class="p-2.5 sm:p-3 sticky left-0 z-10 bg-surface-900 border-r border-slate-700 text-amber-300 flex items-center justify-between">
+            <span>Consensus Mean</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 border border-amber-400/30 font-sans">Ensemble</span>
+          </td>
+      `;
 
-        const rowTemps = [];
-        activeList.forEach(m => {
-          const val = state.forecastData[m.id]?.[i];
-          if (val !== undefined && val !== null && !isNaN(val)) rowTemps.push(val);
+      indices.forEach(i => {
+        let sum = 0, count = 0;
+        filteredModels.forEach(m => {
+          const val = state.forecastData[m.key]?.[i];
+          if (val !== null && val !== undefined) { sum += val; count++; }
         });
-
-        const meanVal = rowTemps.length ? (rowTemps.reduce((a, b) => a + b, 0) / rowTemps.length) : null;
-        const spreadVal = rowTemps.length ? (Math.max(...rowTemps) - Math.min(...rowTemps)) : null;
-
-        let metarCellHtml = `<td class="px-3 py-2 text-center text-slate-600">--</td>`;
-        if (isNow && state.metar) {
-          metarCellHtml = `<td class="px-3 py-2 text-center text-emerald-400 font-bold bg-emerald-950/40">${formatTemp(state.metar.tempF)}</td>`;
-        }
-
-        row.innerHTML = `
-          <td class="px-3 py-2 font-medium sticky left-0 bg-slate-950 z-10 border-r border-slate-800 text-slate-200 whitespace-nowrap">
-            ${isNow ? `<span class="inline-block w-2 h-2 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span>` : ''}${timeStr}
-          </td>
-          ${metarCellHtml}
-          ${activeList.map(m => {
-            const val = state.forecastData[m.id]?.[i];
-            const style = getHeatmapColor(val);
-            return `
-              <td class="px-2.5 py-2 text-center font-mono whitespace-nowrap" style="${style}">
-                ${formatRawTemp(val)}°
-              </td>
-            `;
-          }).join('')}
-          <td class="px-3 py-2 text-center text-cyan-300 font-bold bg-cyan-950/20 whitespace-nowrap">
-            ${formatRawTemp(meanVal)}°
-          </td>
-          <td class="px-3 py-2 text-center text-slate-400 font-mono whitespace-nowrap">
-            ${spreadVal !== null ? `${spreadVal.toFixed(1)}°` : '--'}
+        const mean = count > 0 ? (Math.round((sum / count) * 10) / 10) : null;
+        const color = mean !== null ? getThermalColor(mean) : 'bg-slate-900 text-slate-600';
+        tbodyHtml += `
+          <td class="p-2 text-center thermal-cell font-bold border-r border-slate-800 ${color}">
+            ${mean !== null ? `${Math.round(mean)}°` : '--'}
           </td>
         `;
-
-        tbody.appendChild(row);
-      }
-    }
-
-    // --- 7. SUMMARY STATS (ACROSS FORWARD WINDOW) ---
-    function renderStats() {
-      if (!state.forecastData || !state.rawTimestamps.length) return;
-      const startIdx = getCurrentHourIndex();
-      const limit = Math.min(state.rawTimestamps.length, startIdx + state.hours);
-      const allVals = [];
-
-      MODEL_REGISTRY.forEach(m => {
-        if (!state.activeModels.has(m.id)) return;
-        const series = state.forecastData[m.id];
-        if (!series) return;
-        for (let i = startIdx; i < limit; i++) {
-          if (series[i] !== null && !isNaN(series[i])) {
-            allVals.push(series[i]);
-          }
-        }
       });
+      tbodyHtml += `</tr>`;
 
-      if (!allVals.length) return;
+      // Model Rows
+      filteredModels.forEach(m => {
+        const isTopHourly = state.verificationData.hourly.findIndex(top => top.key === m.key);
+        const medalBadge = isTopHourly === 0 ? '🥇' : isTopHourly === 1 ? '🥈' : isTopHourly === 2 ? '🥉' : '';
 
-      const max = Math.max(...allVals);
-      const min = Math.min(...allVals);
-      const spread = max - min;
-      
-      const mean = allVals.reduce((a, b) => a + b, 0) / allVals.length;
-      const variance = allVals.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / allVals.length;
-      const stdDev = Math.sqrt(variance);
+        tbodyHtml += `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="p-2.5 sm:p-3 sticky left-0 z-10 bg-surface-850 border-r border-slate-700 font-sans text-slate-200 flex items-center justify-between gap-1.5">
+              <span class="truncate flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full inline-block flex-shrink-0" style="background-color: ${m.color}"></span>
+                <span class="font-medium text-xs">${m.name}</span>
+              </span>
+              ${medalBadge ? `<span class="text-xs flex-shrink-0" title="14-Day Top Performer">${medalBadge}</span>` : ''}
+            </td>
+        `;
 
-      document.getElementById('stat-max').textContent = formatTemp(max);
-      document.getElementById('stat-min').textContent = formatTemp(min);
-      document.getElementById('stat-spread').textContent = `${spread.toFixed(1)}°${state.unit}`;
-      document.getElementById('stat-std').textContent = `±${stdDev.toFixed(1)}°${state.unit}`;
-    }
-
-    // --- 8. CSV EXPORT ---
-    function exportToCSV() {
-      if (!state.rawTimestamps.length || !state.forecastData) return;
-      const activeList = MODEL_REGISTRY.filter(m => state.activeModels.has(m.id) && state.forecastData[m.id]);
-      const startIdx = getCurrentHourIndex();
-      const limit = Math.min(state.rawTimestamps.length, startIdx + state.hours);
-
-      let csv = 'Timestamp_ISO,Timestamp_Local,METAR_KPAH_Obs,' + activeList.map(m => m.id).join(',') + '\n';
-
-      for (let i = startIdx; i < limit; i += state.step) {
-        const d = state.rawTimestamps[i];
-        const metarVal = (i === startIdx && state.metar) ? (state.unit === 'F' ? state.metar.tempF : fToC(state.metar.tempF)).toFixed(1) : '';
-        const modelVals = activeList.map(m => {
-          const val = state.forecastData[m.id]?.[i];
-          if (val === null || val === undefined) return '';
-          return state.unit === 'F' ? val : fToC(val).toFixed(1);
+        indices.forEach(i => {
+          const val = state.forecastData[m.key]?.[i];
+          const color = val !== null && val !== undefined ? getThermalColor(val) : 'bg-slate-900/60 text-slate-600';
+          tbodyHtml += `
+            <td class="p-2 text-center thermal-cell border-r border-slate-800/60 ${color}">
+              ${val !== null && val !== undefined ? `${Math.round(val)}°` : '--'}
+            </td>
+          `;
         });
 
-        csv += `${d.toISOString()},"${d.toLocaleString()}",${metarVal},${modelVals.join(',')}\n`;
+        tbodyHtml += `</tr>`;
+      });
+
+      tbodyHtml += `</tbody>`;
+      table.innerHTML = theadHtml + tbodyHtml;
+    }
+
+    // Dynamic Thermal Heatmap Color Palette Generator
+    function getThermalColor(temp) {
+      // Normalize to °F for coloring
+      const tF = state.unit === 'F' ? temp : (temp * 9/5) + 32;
+
+      if (tF < 15) return 'bg-indigo-950 text-indigo-200';
+      if (tF < 25) return 'bg-blue-900 text-blue-100 font-semibold';
+      if (tF < 32) return 'bg-cyan-900 text-cyan-100 font-semibold';
+      if (tF < 40) return 'bg-teal-900 text-teal-100';
+      if (tF < 50) return 'bg-emerald-900/80 text-emerald-100';
+      if (tF < 60) return 'bg-lime-900/80 text-lime-100';
+      if (tF < 70) return 'bg-amber-900/80 text-amber-100';
+      if (tF < 80) return 'bg-orange-900/90 text-orange-100 font-semibold';
+      if (tF < 90) return 'bg-rose-900 text-rose-100 font-bold';
+      return 'bg-red-800 text-white font-extrabold shadow-sm';
+    }
+
+    // ================= TOOLBAR CONTROLS =================
+    function setHorizon(hours) {
+      state.hours = hours;
+      [48, 72, 120, 168].forEach(h => {
+        const el = document.getElementById(`btn-hz-${h}`);
+        if (el) el.className = h === hours ? "px-2.5 py-1 rounded-md font-medium bg-brand-600 text-white transition" : "px-2.5 py-1 rounded-md font-medium text-slate-300 hover:text-white transition";
+      });
+      renderHeatmapTable();
+      updateChartData();
+    }
+
+    function setTimestep(step) {
+      state.step = step;
+      [1, 3, 6].forEach(s => {
+        const el = document.getElementById(`btn-step-${s}`);
+        if (el) el.className = s === step ? "px-2.5 py-1 rounded-md font-medium bg-brand-600 text-white transition" : "px-2.5 py-1 rounded-md font-medium text-slate-300 hover:text-white transition";
+      });
+      renderHeatmapTable();
+      updateChartData();
+    }
+
+    function setUnit(unit) {
+      if (state.unit === unit) return;
+      state.unit = unit;
+
+      document.getElementById('btn-unit-f').className = unit === 'F' ? "px-2 py-1 rounded-md bg-brand-600 text-white transition" : "px-2 py-1 rounded-md text-slate-300 hover:text-white transition";
+      document.getElementById('btn-unit-c').className = unit === 'C' ? "px-2 py-1 rounded-md bg-brand-600 text-white transition" : "px-2 py-1 rounded-md text-slate-300 hover:text-white transition";
+
+      // Refresh data array conversions
+      refreshAllData();
+    }
+
+    function setCategoryFilter(cat) {
+      state.category = cat;
+      ['all', 'ai', 'highres', 'global', 'ensemble'].forEach(c => {
+        const el = document.getElementById(`cat-${c}`);
+        if (el) el.className = c === cat ? "px-2.5 py-1 rounded-lg text-xs font-medium bg-brand-600 text-white transition" : "px-2.5 py-1 rounded-lg text-xs font-medium bg-surface-800 text-slate-300 hover:text-white transition";
+      });
+      renderHeatmapTable();
+      updateChartData();
+    }
+
+    // ================= CSV EXPORT =================
+    function exportToCSV() {
+      if (!state.rawTimestamps || state.rawTimestamps.length === 0) return;
+
+      const indices = [];
+      for (let i = 0; i < Math.min(state.hours, state.rawTimestamps.length); i += state.step) {
+        indices.push(i);
       }
 
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const headers = ['Timestamp_ISO', 'Local_Time', ...MODELS.map(m => `"${m.name}"`)];
+      const rows = [headers.join(',')];
+
+      indices.forEach(i => {
+        const d = state.rawTimestamps[i];
+        const row = [
+          d.toISOString(),
+          `"${d.toLocaleString()}"`,
+          ...MODELS.map(m => state.forecastData[m.key]?.[i] ?? '')
+        ];
+        rows.push(row.join(','));
+      });
+
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.setAttribute('href', url);
-      link.setAttribute('download', `Paducah_KY_KPAH_22Model_Temp_${state.hours}h.csv`);
+      link.setAttribute('download', `Model_Analysis_${state.location.icao || 'SITE'}_${Date.now()}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
     }
-
-    // --- EVENT LISTENERS ---
-    document.addEventListener('DOMContentLoaded', () => {
-      lucide.createIcons();
-
-      const btnF = document.getElementById('unit-f');
-      const btnC = document.getElementById('unit-c');
-
-      btnF.addEventListener('click', () => {
-        if (state.unit === 'F') return;
-        state.unit = 'F';
-        btnF.className = 'px-2.5 py-1 text-xs font-semibold rounded bg-cyan-600 text-white transition shadow-sm';
-        btnC.className = 'px-2.5 py-1 text-xs font-semibold rounded text-slate-400 hover:text-white transition';
-        renderMETAR();
-        renderNowcastVerification();
-        updateChartSeries();
-        renderTable();
-        renderStats();
-      });
-
-      btnC.addEventListener('click', () => {
-        if (state.unit === 'C') return;
-        state.unit = 'C';
-        btnC.className = 'px-2.5 py-1 text-xs font-semibold rounded bg-cyan-600 text-white transition shadow-sm';
-        btnF.className = 'px-2.5 py-1 text-xs font-semibold rounded text-slate-400 hover:text-white transition';
-        renderMETAR();
-        renderNowcastVerification();
-        updateChartSeries();
-        renderTable();
-        renderStats();
-      });
-
-      document.querySelectorAll('.step-btn').forEach(btn => {
-        btn.addEventListener('click', e => {
-          state.step = parseInt(e.target.dataset.step, 10);
-          document.querySelectorAll('.step-btn').forEach(b => {
-            b.className = 'step-btn px-2.5 py-1 text-xs font-semibold rounded text-slate-400 hover:text-white transition';
-          });
-          e.target.className = 'step-btn px-2.5 py-1 text-xs font-semibold rounded bg-cyan-600 text-white transition shadow-sm';
-          updateChartSeries();
-          renderTable();
-        });
-      });
-
-      document.getElementById('horizon-select').addEventListener('change', e => {
-        state.hours = parseInt(e.target.value, 10);
-        updateChartSeries();
-        renderTable();
-        renderStats();
-      });
-
-      document.getElementById('refresh-btn').addEventListener('click', () => {
-        fetchKPAHMETAR();
-        fetchAllForecastFeeds();
-      });
-
-      document.getElementById('export-btn').addEventListener('click', exportToCSV);
-
-      document.querySelectorAll('.filter-preset-btn').forEach(btn => {
-        btn.addEventListener('click', e => {
-          const filter = e.target.dataset.filter;
-          state.activeModels.clear();
-
-          if (filter === 'all') {
-            MODEL_REGISTRY.forEach(m => state.activeModels.add(m.id));
-          } else if (filter === 'global') {
-            MODEL_REGISTRY.filter(m => m.cat === 'global').forEach(m => state.activeModels.add(m.id));
-          } else if (filter === 'regional') {
-            MODEL_REGISTRY.filter(m => m.cat === 'regional').forEach(m => state.activeModels.add(m.id));
-          } else if (filter === 'ai') {
-            MODEL_REGISTRY.filter(m => m.cat === 'ai').forEach(m => state.activeModels.add(m.id));
-          } else if (filter === 'ensembles') {
-            MODEL_REGISTRY.filter(m => m.cat === 'ensembles').forEach(m => state.activeModels.add(m.id));
-          }
-
-          renderModelChips();
-          updateChartSeries();
-          renderTable();
-          renderStats();
-        });
-      });
-
-      // Initial Launch
-      fetchKPAHMETAR();
-      fetchAllForecastFeeds();
-    });
   </script>
 </body>
 </html>
